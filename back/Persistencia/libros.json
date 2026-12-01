@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "lib_mx42wy66_94t11",
+    "titulo": "El gran paso",
+    "autores": [
+      "Lucius Blackmore"
+    ],
+    "autoresTexto": "Lucius Blackmore",
+    "descripcion": "Mi nombre es Yoshikage Kira. Tengo 33 años. Mi casa está en la sección noreste de Morioh, donde están todas las villas, y no estoy casada. Trabajo como empleado de los grandes almacenes Kame Yu, y llego a casa todos los días a más tardar a las 8 p.m.\"",
+    "portadaUrl": "",
+    "isbn": "2345564321455",
+    "categorias": [
+      "Drama"
+    ],
+    "disponible": true,
+    "propietario": "Mitzuki89",
+    "fechaRegistro": "2026-12-01T02:29:48.414Z"
+  }
+]

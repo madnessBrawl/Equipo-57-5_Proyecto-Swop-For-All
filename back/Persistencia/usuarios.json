@@ -9,5 +9,27 @@
     "correo": "2d3a3583c903e5d834b731964a3210da.b71db7596de531d00f3ee119ef400ded7eea1415fb964db9800bbb1275c722ffda551b7a7ef3bfdb31ad645bb088b87d660f72af90f075cdc2c425cc0a6af898",
     "reputacion": 5,
     "id": "reg_mwk6keud_acxvx"
+  },
+  {
+    "usuario": "Mitzuki89",
+    "nombres": "miguel",
+    "apellidos": "Caminos",
+    "clave": "c900074b5dfce56033a8dd3e58d2b5e4.8d7e414e36c9cb4889140a0cbfb15607d26c10cc9fa0b85d445b5cd547ee5623",
+    "generosFavoritos": "Accion, Juvenil, Comedia",
+    "genero": "Hombre",
+    "correo": "jajamio@gmail.com",
+    "reputacion": 5,
+    "id": "reg_mx41k3vh_ry0yb"
+  },
+  {
+    "usuario": "Fallin2",
+    "nombres": "Sergio",
+    "apellidos": "Paredes",
+    "clave": "c900074b5dfce56033a8dd3e58d2b5e4.42447691a84a1f917248e61059bf3098f62e34fdbe6571704fbef4d4207ba28d",
+    "generosFavoritos": "Paranormal, Fantasia, Aventura",
+    "genero": "Hombre",
+    "correo": "yes@gmail.com",
+    "reputacion": 5,
+    "id": "reg_mx4338u0_e4v4e"
   }
 ]
