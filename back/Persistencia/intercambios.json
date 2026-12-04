@@ -1,1 +1,59 @@
-[]
+[
+  {
+    "id": "INT-mx4tgs4o-a9664u",
+    "idIntercambio": "INT-mx4tgs4o-a9664u",
+    "usuarioEmisor": "Fallin2",
+    "usuarioReceptor": "Mitzuki89",
+    "librosOfrecidos": [
+      {
+        "id": "lib_mx4tgigi_p9l4q",
+        "titulo": "100 años de soledad",
+        "autor": "Gabo",
+        "disponible": true,
+        "portadaUrl": "",
+        "descripcion": "buenisimo",
+        "isbn": "1328747838292",
+        "categoria": "Ficcion"
+      }
+    ],
+    "librosSolicitados": [
+      {
+        "id": "lib_mx42wy66_94t11",
+        "titulo": "El gran paso",
+        "autor": "Lucius Blackmore",
+        "disponible": true,
+        "portadaUrl": "",
+        "descripcion": "Mi nombre es Yoshikage Kira. Tengo 33 años. Mi casa está en la sección noreste de Morioh, donde están todas las villas, y no estoy casada. Trabajo como empleado de los grandes almacenes Kame Yu, y llego a casa todos los días a más tardar a las 8 p.m.\"",
+        "isbn": "2345564321455",
+        "categoria": "Drama"
+      },
+      {
+        "id": "lib_mx4te2d6_n516s",
+        "titulo": "La gran marcha",
+        "autor": "Juan paredes",
+        "disponible": true,
+        "portadaUrl": "",
+        "descripcion": "me gusta",
+        "isbn": "1234644678634",
+        "categoria": "Drama"
+      }
+    ],
+    "estado": "Finalizado",
+    "mensajes": [
+      {
+        "id": "msg_mx4thcjf_afcx",
+        "remitente": "Fallin2",
+        "texto": "hola me gustaria intercambiar el gran paso",
+        "hora": "10:53 a.m.",
+        "fecha": "2026-12-01T14:53:30.308Z"
+      }
+    ],
+    "fechaCreacion": "2026-12-01T14:53:03.731Z",
+    "fechaModificacion": "2026-12-01T14:54:21.026Z",
+    "confirmaciones": [
+      "Mitzuki89",
+      "Fallin2"
+    ],
+    "ocultoPara": []
+  }
+]
