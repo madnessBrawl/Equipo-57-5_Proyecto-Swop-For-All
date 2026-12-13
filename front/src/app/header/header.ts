@@ -51,7 +51,9 @@ export class HeaderComponent implements OnInit {
   }
 
   cerrarSesion(): void {
-    // Limpiar datos de sesión del usuario
+    // Limpiar datos de sesión del usuario (por pestaña y global)
+    sessionStorage.removeItem('usuarioLogueado');
+    sessionStorage.removeItem('comunidadActivaId');
     localStorage.removeItem('usuarioLogueado');
     // Limpiar datos de intercambio para que al iniciar sesión de nuevo
     // el botón "Intercambiar" quede bloqueado hasta iniciar uno nuevo
@@ -73,7 +75,9 @@ export class HeaderComponent implements OnInit {
 
   // Función que evalúa la condición del Paso 1 antes de navegar
   verificarLimiteYCrear(): void {
-    const usuarioActual = JSON.parse(localStorage.getItem('usuarioLogueado') || '{}');
+    const usuarioActual = JSON.parse(
+      sessionStorage.getItem('usuarioLogueado') || localStorage.getItem('usuarioLogueado') || '{}'
+    );
     
     // Obtenemos las comunidades creadas por este usuario (simulación de BD)
     const misComunidades = JSON.parse(localStorage.getItem(`comunidades_${usuarioActual.usuario}`) || '[]');

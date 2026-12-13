@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "com_mxm3z4st",
+    "nombre": "fallinComunidad",
+    "descripcion": "gomoisniihinia",
+    "genero": "Paranormal",
+    "tipo": "publico",
+    "creador": "Fallin2",
+    "administradores": [
+      "Fallin2"
+    ],
+    "miembros": [
+      "Fallin2"
+    ],
+    "maxMiembros": 20,
+    "fechaCreacion": "2026-12-13T17:19:21.101Z",
+    "mensajes": []
+  }
+]

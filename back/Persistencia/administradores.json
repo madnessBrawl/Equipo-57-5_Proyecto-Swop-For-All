@@ -1,0 +1,10 @@
+[
+  {
+    "id": "admin_01",
+    "usuario": "administrador01",
+    "clave": "6a92dd2e374ee64b4209b6ff40cd31b4.a0c8512e60595a47a1901c1c7f2a48148f8ec64cb39b2ef1ed5e345747d3c58a",
+    "rol": "administrador",
+    "nombre": "Administrador",
+    "apellido": "Sistema"
+  }
+]

@@ -45,12 +45,21 @@
               <span class="comillas">"</span><strong>{{ item.nombre }}</strong><span class="comillas">"</span>
             </div>
 
-            <!-- 2. Género literario -->
+            <!-- 2. Rol en la comunidad (ADMIN o MIEMBRO) -->
+            <div class="col-rol">
+              @if (esAdminDeComunidad(item)) {
+                <span class="badge-rol-comunidad badge-admin-com">ADMIN</span>
+              } @else {
+                <span class="badge-rol-comunidad badge-miembro-com">MIEMBRO</span>
+              }
+            </div>
+
+            <!-- 3. Género literario -->
             <div class="col-genero">
               <span class="badge-genero">{{ item.genero || 'General' }}</span>
             </div>
 
-            <!-- 3. Número de miembros (X/20 con pastilla amarilla) -->
+            <!-- 4. Número de miembros (X/20 con pastilla amarilla) -->
             <div class="col-miembros">
               <span class="texto-etiqueta">Nro Miembros:</span>
               <span class="pastilla-miembros">{{ item.miembros.length || 1 }}/20</span>

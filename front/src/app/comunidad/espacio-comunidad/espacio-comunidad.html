@@ -42,8 +42,8 @@
           <span class="texto-lateral">Miembros</span>
         </button>
 
-        <!-- Botón 2: Ajustes (Por ahora solo déjalo ahí sin hacer nada) -->
-        <button type="button" class="btn-lateral-icono" title="Ajustes de la comunidad">
+        <!-- Botón 2: Ajustes (Configuración de comunidad y miembros) -->
+        <button type="button" class="btn-lateral-icono" (click)="toggleModalAjustes()" title="Ajustes de la comunidad">
           <img src="/imagenes/Configuracion-logo.png" alt="Ajustes" class="icono-lateral">
           <span class="texto-lateral">Ajustes</span>
         </button>
@@ -114,6 +114,98 @@
                 {{ obtenerRol(miembro) }}
               </span>
             </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL DE AJUSTES (Opciones: Añadir nuevo miembro, Eliminar un miembro, Eliminar la comunidad) -->
+  @if (mostrarModalAjustes) {
+    <div class="modal-backdrop" (click)="toggleModalAjustes()">
+      <div class="modal-ajustes-card" (click)="$event.stopPropagation()">
+        <button type="button" class="btn-ajuste-naranja" (click)="abrirModalAnadirMiembro()">
+          Añadir nuevo miembro
+        </button>
+        <button type="button" class="btn-ajuste-amarillo" (click)="abrirModalEliminarMiembro()">
+          Eliminar un miembro
+        </button>
+        <button type="button" class="btn-ajuste-durazno" (click)="solicitarAbandonarComunidad()">
+          Abandonar comunidad
+        </button>
+        <button type="button" class="btn-ajuste-rojo" (click)="solicitarEliminarComunidad()">
+          Eliminar la comunidad
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL CONFIRMACIÓN ELIMINAR / ABANDONAR COMUNIDAD -->
+  @if (mostrarModalConfirmarEliminar) {
+    <div class="modal-backdrop" (click)="cancelarEliminarComunidad()">
+      <div class="modal-confirmacion-card" (click)="$event.stopPropagation()">
+        <p class="texto-confirmacion">
+          {{ tipoConfirmacion === 'abandonar'
+            ? '¿Estás seguro de abandonar la comunidad?'
+            : '¿Estás seguro de eliminar la comunidad?' }}
+        </p>
+        <div class="acciones-confirmacion">
+          <button type="button" class="btn-confirm-si" [disabled]="procesandoAjuste" (click)="confirmarEliminarComunidad()">
+            Si
+          </button>
+          <button type="button" class="btn-confirm-no" [disabled]="procesandoAjuste" (click)="cancelarEliminarComunidad()">
+            No
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL LISTA DE LECTORES DISPONIBLES (Añadir / Eliminar miembros - Historia 2) -->
+  @if (mostrarModalLectores) {
+    <div class="modal-backdrop" (click)="cerrarModalLectores()">
+      <div class="modal-lectores-card" (click)="$event.stopPropagation()">
+        <div class="modal-lectores-top">
+          <button type="button" class="btn-confirmar-amarillo" [disabled]="procesandoAjuste" (click)="confirmarAccionLectores()">
+            CONFIRMAR
+          </button>
+        </div>
+
+        @if (lectoresDisponibles.length === 0) {
+          <p class="sin-lectores">No hay lectores disponibles en este momento.</p>
+        }
+
+        <div class="lista-lectores-modal">
+          @for (lector of lectoresDisponibles; track lector) {
+            @if (modoModalLectores === 'anadir') {
+              <div
+                class="fila-lector-item"
+                [class.fila-seleccionada]="lectorSeleccionadoInvitar === lector"
+                (click)="seleccionarLectorInvitar(lector)">
+                <div class="info-lector">
+                  <span class="icono-avatar">👤</span>
+                  <span class="nombre-miembro">{{ lector }}</span>
+                </div>
+                <span class="badge-seleccion">
+                  {{ lectorSeleccionadoInvitar === lector ? 'Seleccionado' : 'Lector' }}
+                </span>
+              </div>
+            } @else {
+              <div
+                class="fila-lector-item"
+                [class.fila-seleccionada]="estaSeleccionadoEliminar(lector)"
+                (click)="toggleSeleccionEliminar(lector)">
+                <div class="info-lector">
+                  <input
+                    type="checkbox"
+                    [checked]="estaSeleccionadoEliminar(lector)"
+                    (click)="$event.stopPropagation(); toggleSeleccionEliminar(lector)" />
+                  <span class="icono-avatar">👤</span>
+                  <span class="nombre-miembro">{{ lector }}</span>
+                </div>
+                <span class="badge-rol">Miembro</span>
+              </div>
+            }
           }
         </div>
       </div>

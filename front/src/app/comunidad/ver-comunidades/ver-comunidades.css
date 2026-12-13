@@ -339,3 +339,102 @@
 .btn-modal-no:hover {
   background-color: #cccccc;
 }
+
+/* Botón y Modal de Administrador de página (Historia 3) */
+.encabezado-seccion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn-admin-eliminar {
+  background-color: #ef5350;
+  color: #111111;
+  border: none;
+  border-radius: 26px;
+  padding: 12px 24px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+
+.btn-admin-eliminar:hover {
+  background-color: #e53935;
+  color: #ffffff;
+}
+
+.modal-admin-eliminar-card {
+  background-color: #f5efe6;
+  border: 2px solid #b59573;
+  border-radius: 14px;
+  padding: 24px 28px;
+  max-width: 680px;
+  width: 92%;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+}
+
+.modal-admin-top {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.btn-confirmar-rojo-admin {
+  background-color: #ef5350;
+  color: #111111;
+  border: none;
+  border-radius: 26px;
+  padding: 11px 32px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-confirmar-rojo-admin:hover {
+  background-color: #e53935;
+  color: #ffffff;
+}
+
+.lista-admin-comunidades {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.fila-admin-comunidad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #ffffff;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.fila-admin-comunidad:hover {
+  background-color: #fff6e8;
+}
+
+.fila-admin-seleccionada {
+  border-color: #e53935;
+  background-color: #ffebee;
+}
+
+.admin-col-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.admin-com-nombre {
+  font-weight: 600;
+  color: #222222;
+}

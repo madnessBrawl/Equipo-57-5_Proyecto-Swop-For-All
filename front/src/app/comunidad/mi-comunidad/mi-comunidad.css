@@ -151,6 +151,29 @@
   color: #777777;
 }
 
+.col-rol {
+  flex: 1;
+  text-align: center;
+}
+
+.badge-rol-comunidad {
+  display: inline-block;
+  padding: 5px 16px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: 0.4px;
+}
+
+.badge-miembro-com {
+  background-color: #f4722b;
+}
+
+.badge-admin-com {
+  background-color: #ffde59;
+}
+
 .col-genero {
   flex: 1.5;
   text-align: center;

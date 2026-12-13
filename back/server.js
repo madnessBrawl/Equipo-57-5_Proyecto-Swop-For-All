@@ -11,7 +11,9 @@ const http = require('node:http');
 const LibroController = require('./controllers/LibroController');
 const PerfilController = require('./controllers/PerfilController');
 const UsuarioPersistencia = require('./Persistencia/UsuarioPersistencia');
+const AdministradorPersistencia = require('./Persistencia/AdministradorPersistencia');
 const ComunidadPersistencia = require('./Persistencia/ComunidadPersistencia');
+const InvitacionComunidadPersistencia = require('./Persistencia/InvitacionComunidadPersistencia');
 const IntercambioPersistencia = require('./Persistencia/IntercambioPersistencia');
 const ControladorIntercambio = require('./controllers/intercambioController');
 const CalificacionPersistencia = require('./Persistencia/CalificacionPersistencia');
@@ -23,7 +25,9 @@ const { Calificacion } = require('./models/Calificacion');
 const libroController = new LibroController();
 const perfilController = new PerfilController();
 const usuarioPersistencia = new UsuarioPersistencia();
+const administradorPersistencia = new AdministradorPersistencia();
 const comunidadPersistencia = new ComunidadPersistencia();
+const invitacionComunidadPersistencia = new InvitacionComunidadPersistencia();
 const intercambioPersistencia = new IntercambioPersistencia();
 const calificacionPersistencia = new CalificacionPersistencia();
 const listaDeseadosPersistencia = new ListaDeseadosPersistencia();
@@ -162,15 +166,17 @@ const servidor = http.createServer(async (req, res) => {
     }
 
     /* ---------------- 2. RUTAS DE USUARIOS / PERFIL ---------------- */
-    // GET /api/usuarios -> Listar usuarios registrados
+    // GET /api/usuarios -> Listar usuarios lectores registrados (excluye al administrador especial)
     if (metodo === 'GET' && ruta === '/api/usuarios') {
-      const usuarios = usuarioPersistencia.obtenerTodos().map(u => {
-        const { clave, correo, ...resto } = u;
-        // Descifrar correo con ncrypt-js para retornar valor legible sin exponer la clave
-        const correoLegible = correo && correo.includes('.') ? (() => { try { return cifradoService.descifrar(correo); } catch { return correo; } })() : correo;
-        const publico = { ...resto, correo: correoLegible };
-        return publico;
-      });
+      const usuarios = usuarioPersistencia.obtenerTodos()
+        .filter(u => !administradorPersistencia.esAdministrador(u.usuario))
+        .map(u => {
+          const { clave, correo, ...resto } = u;
+          // Descifrar correo con ncrypt-js para retornar valor legible sin exponer la clave
+          const correoLegible = correo && correo.includes('.') ? (() => { try { return cifradoService.descifrar(correo); } catch { return correo; } })() : correo;
+          const publico = { ...resto, correo: correoLegible, rol: 'lector' };
+          return publico;
+        });
       return responderJSON(res, 200, usuarios);
     }
 
@@ -192,15 +198,23 @@ const servidor = http.createServer(async (req, res) => {
       return responderJSON(res, 201, { mensaje: 'Usuario registrado exitosamente', usuario: perfilSeguro });
     }
 
-    // POST /api/usuarios/login -> Iniciar sesiÃ³n
+    // POST /api/usuarios/login -> Iniciar sesión (verifica Administrador primero y luego Lector)
     if (metodo === 'POST' && ruta === '/api/usuarios/login') {
       const body = await parsearBodyJSON(req);
+      const adminSeguro = administradorPersistencia.verificarCredenciales(body.usuario, body.clave);
+      if (adminSeguro) {
+        return responderJSON(res, 200, { mensaje: 'Inicio de sesión exitoso', usuario: adminSeguro });
+      }
+
       // verificarCredenciales() descifra clave/correo con ncrypt-js (AES-256-CBC)
       const perfilSeguro = usuarioPersistencia.verificarCredenciales(body.usuario, body.clave);
       if (!perfilSeguro) {
         return responderJSON(res, 401, { error: 'Credenciales inválidas.' });
       }
-      return responderJSON(res, 200, { mensaje: 'Inicio de sesión exitoso', usuario: perfilSeguro });
+      return responderJSON(res, 200, {
+        mensaje: 'Inicio de sesión exitoso',
+        usuario: { ...perfilSeguro, rol: perfilSeguro.rol || 'lector' }
+      });
     }
 
     // GET /api/perfil/:usuario -> Consultar perfil del lector
@@ -231,14 +245,91 @@ const servidor = http.createServer(async (req, res) => {
       return responderJSON(res, 200, misComunidades);
     }
 
+    // GET /api/comunidades/invitaciones/pendientes/:usuario -> Invitaciones pendientes del lector
+    if (metodo === 'GET' && ruta.startsWith('/api/comunidades/invitaciones/pendientes/')) {
+      const usuario = decodeURIComponent(ruta.replace('/api/comunidades/invitaciones/pendientes/', ''));
+      return responderJSON(res, 200, invitacionComunidadPersistencia.obtenerPendientesParaLector(usuario));
+    }
+
+    // GET /api/comunidades/invitaciones/respuestas/:admin -> Invitaciones rechazadas pendientes de notificar al admin
+    if (metodo === 'GET' && ruta.startsWith('/api/comunidades/invitaciones/respuestas/')) {
+      const admin = decodeURIComponent(ruta.replace('/api/comunidades/invitaciones/respuestas/', ''));
+      return responderJSON(res, 200, invitacionComunidadPersistencia.obtenerRespuestasRechazadasParaAdmin(admin));
+    }
+
+    // POST /api/comunidades/invitaciones/:id/responder -> Aceptar o rechazar invitación
+    if (metodo === 'POST' && ruta.startsWith('/api/comunidades/invitaciones/') && ruta.endsWith('/responder')) {
+      const partes = ruta.split('/');
+      const idInv = decodeURIComponent(partes[4]);
+      const body = await parsearBodyJSON(req);
+      const aceptar = Boolean(body.aceptar);
+      const usuario = usuarioSesion || body.usuario;
+
+      try {
+        const inv = invitacionComunidadPersistencia.responderInvitacion(idInv, usuario, aceptar);
+        if (aceptar) {
+          const resultado = comunidadPersistencia.unirMiembro(inv.idComunidad, inv.lectorInvitado);
+          return responderJSON(res, 200, {
+            mensaje: 'Bienvenido a la comunidad',
+            aceptada: true,
+            comunidad: resultado.comunidad
+          });
+        }
+        return responderJSON(res, 200, {
+          mensaje: 'INVITACIÓN RECHAZADA',
+          aceptada: false,
+          invitacion: inv
+        });
+      } catch (err) {
+        return responderJSON(res, 400, { error: err.message });
+      }
+    }
+
+    // POST /api/comunidades/eliminar-masivo -> Eliminación múltiple por Administrador de la página
+    if (metodo === 'POST' && ruta === '/api/comunidades/eliminar-masivo') {
+      if (!administradorPersistencia.esAdministrador(usuarioSesion)) {
+        return responderJSON(res, 403, { error: 'Acceso denegado: solo el administrador de la página puede eliminar comunidades.' });
+      }
+      const body = await parsearBodyJSON(req);
+      try {
+        const resultado = comunidadPersistencia.eliminarComunidadesPorAdmin(body.ids);
+        for (const com of resultado.eliminadas) {
+          invitacionComunidadPersistencia.eliminarPorComunidad(com.id);
+        }
+        return responderJSON(res, 200, {
+          mensaje: 'Comunidades eliminadas con éxito',
+          eliminadas: resultado.eliminadas
+        });
+      } catch (err) {
+        return responderJSON(res, 400, { error: err.message });
+      }
+    }
+
     // GET /api/comunidades/:id -> Obtener detalle de una comunidad
-    if (metodo === 'GET' && ruta.startsWith('/api/comunidades/') && !ruta.includes('/unir') && !ruta.includes('/mensajes')) {
-      const id = ruta.replace('/api/comunidades/', '');
+    if (metodo === 'GET' && ruta.startsWith('/api/comunidades/') && !ruta.includes('/unir') && !ruta.includes('/mensajes') && !ruta.includes('/invitar') && !ruta.includes('/miembros') && !ruta.includes('/abandonar')) {
+      const id = decodeURIComponent(ruta.replace('/api/comunidades/', ''));
       const comunidad = comunidadPersistencia.buscarPorId(id);
       if (!comunidad) {
         return responderJSON(res, 404, { error: 'Comunidad no encontrada.' });
       }
       return responderJSON(res, 200, comunidad);
+    }
+
+    // DELETE /api/comunidades/:id -> Eliminar comunidad (creador o administrador de la página)
+    if (metodo === 'DELETE' && ruta.startsWith('/api/comunidades/')) {
+      const id = decodeURIComponent(ruta.replace('/api/comunidades/', ''));
+      const esAdminPagina = administradorPersistencia.esAdministrador(usuarioSesion);
+      try {
+        const resultado = comunidadPersistencia.eliminarComunidad(id, usuarioSesion, esAdminPagina);
+        invitacionComunidadPersistencia.eliminarPorComunidad(id);
+        return responderJSON(res, 200, {
+          mensaje: 'Comunidad eliminada exitosamente',
+          comunidadEliminada: resultado.comunidadEliminada
+        });
+      } catch (err) {
+        const codigo = err.message.includes('solo para el creador') ? 403 : 400;
+        return responderJSON(res, codigo, { error: err.message });
+      }
     }
 
     // POST /api/comunidades -> Crear nueva comunidad
@@ -309,6 +400,70 @@ const servidor = http.createServer(async (req, res) => {
 
       const mensajeGuardado = comunidadPersistencia.agregarMensaje(id, emisor, texto);
       return responderJSON(res, 201, { mensaje: 'Mensaje enviado', data: mensajeGuardado });
+    }
+
+    // POST /api/comunidades/:id/invitar -> Enviar invitación a un lector (solo admin/creador)
+    if (metodo === 'POST' && ruta.startsWith('/api/comunidades/') && ruta.endsWith('/invitar')) {
+      const partes = ruta.split('/');
+      const id = decodeURIComponent(partes[3]);
+      const body = await parsearBodyJSON(req);
+      const comunidad = comunidadPersistencia.buscarPorId(id);
+      if (!comunidad) {
+        return responderJSON(res, 404, { error: 'Comunidad no encontrada.' });
+      }
+      if (!comunidadPersistencia.esAdminComunidad(comunidad, usuarioSesion)) {
+        return responderJSON(res, 403, { error: 'Acción no permitida, solo el admin puede añadir/eliminar' });
+      }
+      const limite = comunidad.maxMiembros || 20;
+      if (Array.isArray(comunidad.miembros) && comunidad.miembros.length >= limite) {
+        return responderJSON(res, 400, { error: 'La comunidad está llena' });
+      }
+      if (!body.lector) {
+        return responderJSON(res, 400, { error: 'Debe seleccionar un lector para invitar.' });
+      }
+      try {
+        const invitacion = invitacionComunidadPersistencia.crearInvitacion({
+          idComunidad: comunidad.id,
+          nombreComunidad: comunidad.nombre,
+          admin: usuarioSesion || comunidad.creador,
+          lectorInvitado: body.lector
+        });
+        return responderJSON(res, 201, { mensaje: 'Invitación enviada exitosamente', invitacion });
+      } catch (err) {
+        return responderJSON(res, 400, { error: err.message });
+      }
+    }
+
+    // POST /api/comunidades/:id/miembros/eliminar -> Eliminar miembros seleccionados (solo admin/creador)
+    if (metodo === 'POST' && ruta.startsWith('/api/comunidades/') && ruta.endsWith('/miembros/eliminar')) {
+      const partes = ruta.split('/');
+      const id = decodeURIComponent(partes[3]);
+      const body = await parsearBodyJSON(req);
+      try {
+        const comunidadActualizada = comunidadPersistencia.eliminarMiembros(id, body.miembros, usuarioSesion);
+        return responderJSON(res, 200, {
+          mensaje: 'Miembros eliminados de la comunidad exitosamente',
+          comunidad: comunidadActualizada
+        });
+      } catch (err) {
+        const codigo = err.message.includes('solo el admin') ? 403 : 400;
+        return responderJSON(res, codigo, { error: err.message });
+      }
+    }
+
+    // POST /api/comunidades/:id/abandonar -> Abandonar comunidad (solo miembros)
+    if (metodo === 'POST' && ruta.startsWith('/api/comunidades/') && ruta.endsWith('/abandonar')) {
+      const partes = ruta.split('/');
+      const id = decodeURIComponent(partes[3]);
+      const body = await parsearBodyJSON(req);
+      const usuario = usuarioSesion || body.usuario;
+      try {
+        const resultado = comunidadPersistencia.abandonarComunidad(id, usuario);
+        return responderJSON(res, 200, resultado);
+      } catch (err) {
+        const codigo = err.message.includes('Solo los miembros') ? 403 : 400;
+        return responderJSON(res, codigo, { error: err.message });
+      }
     }
 
     /* ---------------- 4. RUTAS DE INTERCAMBIOS ---------------- */

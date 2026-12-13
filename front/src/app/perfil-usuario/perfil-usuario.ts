@@ -123,10 +123,16 @@ export class PerfilUsuarioComponent implements OnInit {
       next: (res) => {
         alert(`Bienvenido de nuevo, ${usuario}!`);
         this.datosLogin = { usuario: '', clave: '' };
-        localStorage.setItem('usuarioLogueado', JSON.stringify(res.usuario));
+        const sesionJson = JSON.stringify(res.usuario);
+        sessionStorage.setItem('usuarioLogueado', sesionJson);
+        localStorage.setItem('usuarioLogueado', sesionJson);
         this.router.navigate(['/dashboard']);
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 401) {
+          alert('Credenciales inválidas.');
+          return;
+        }
         // Verificacion local ante caida o ausencia de servidor
         const usuarioEncontrado = this.usuariosBD.find(u => u.usuario === usuario);
         if (!usuarioEncontrado) {
@@ -139,7 +145,9 @@ export class PerfilUsuarioComponent implements OnInit {
         }
         alert(`Bienvenido de nuevo, ${usuario}!`);
         this.datosLogin = { usuario: '', clave: '' };
-        localStorage.setItem('usuarioLogueado', JSON.stringify(usuarioEncontrado));
+        const sesionJson = JSON.stringify(usuarioEncontrado);
+        sessionStorage.setItem('usuarioLogueado', sesionJson);
+        localStorage.setItem('usuarioLogueado', sesionJson);
         this.router.navigate(['/dashboard']);
       }
     });

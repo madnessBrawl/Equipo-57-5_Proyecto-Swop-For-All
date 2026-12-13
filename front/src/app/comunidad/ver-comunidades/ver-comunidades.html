@@ -18,6 +18,14 @@
   <main class="contenedor-principal">
     <div class="encabezado-seccion">
       <h2 class="titulo-seccion">Comunidades disponibles</h2>
+      @if (esAdministrador) {
+        <button
+          type="button"
+          class="btn-admin-eliminar"
+          (click)="abrirModalEliminarAdmin()">
+          ELIMINAR COMUNIDAD
+        </button>
+      }
     </div>
 
     <!-- Barra de búsqueda y filtros -->
@@ -132,6 +140,49 @@
             <button class="btn-modal-no" (click)="adminRechazaSolicitud()">NO (Rechazar)</button>
           </div>
         }
+      </div>
+    </div>
+  }
+
+  <!-- MODAL DE ELIMINACIÓN MASIVA (Solo Administrador de página - Historia 3) -->
+  @if (esAdministrador && mostrarModalEliminarAdmin) {
+    <div class="modal-backdrop" (click)="cerrarModalEliminarAdmin()">
+      <div class="modal-admin-eliminar-card" (click)="$event.stopPropagation()">
+        <div class="modal-admin-top">
+          <button
+            type="button"
+            class="btn-confirmar-rojo-admin"
+            [disabled]="eliminandoAdmin"
+            (click)="confirmarEliminacionAdmin()">
+            CONFIRMAR
+          </button>
+        </div>
+
+        @if (comunidades.length === 0) {
+          <p class="modal-texto">No hay comunidades registradas en el sistema.</p>
+        }
+
+        <div class="lista-admin-comunidades">
+          @for (com of comunidades; track com.id) {
+            <div
+              class="fila-admin-comunidad"
+              [class.fila-admin-seleccionada]="estaSeleccionadaAdmin(com.id)"
+              (click)="toggleSeleccionComunidadAdmin(com.id)">
+              <div class="admin-col-check">
+                <input
+                  type="checkbox"
+                  [checked]="estaSeleccionadaAdmin(com.id)"
+                  (click)="$event.stopPropagation(); toggleSeleccionComunidadAdmin(com.id)" />
+                <span class="admin-com-nombre">"{{ com.nombre }}"</span>
+              </div>
+              <span class="badge-genero">{{ com.genero || 'General' }}</span>
+              <div class="col-miembros">
+                <span class="texto-etiqueta">Nro Miembros:</span>
+                <span class="pastilla-miembros">{{ com.miembros.length || 1 }}/20</span>
+              </div>
+            </div>
+          }
+        </div>
       </div>
     </div>
   }

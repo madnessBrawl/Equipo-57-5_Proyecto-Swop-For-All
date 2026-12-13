@@ -1,0 +1,38 @@
+@if (invitacionPendiente) {
+  <div class="inv-backdrop">
+    <div class="inv-modal-card">
+      <p class="inv-texto">
+        Ha recibido una invitación a unirse a la comunidad
+        '<strong>{{ invitacionPendiente.nombreComunidad }}</strong>', ¿acepta?
+      </p>
+
+      <div class="inv-botones">
+        <button
+          type="button"
+          class="btn-inv-confirmar"
+          [disabled]="procesando"
+          (click)="confirmarInvitacion()">
+          CONFIRMAR
+        </button>
+        <button
+          type="button"
+          class="btn-inv-rechazar"
+          [disabled]="procesando"
+          (click)="rechazarInvitacion()">
+          RECHAZAR
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (mensajeAvisoAdmin) {
+  <div class="inv-backdrop" (click)="cerrarAvisoAdmin()">
+    <div class="inv-modal-card" (click)="$event.stopPropagation()">
+      <p class="inv-texto inv-rechazo-titulo">{{ mensajeAvisoAdmin }}</p>
+      <div class="inv-botones">
+        <button type="button" class="btn-inv-confirmar" (click)="cerrarAvisoAdmin()">Aceptar</button>
+      </div>
+    </div>
+  </div>
+}

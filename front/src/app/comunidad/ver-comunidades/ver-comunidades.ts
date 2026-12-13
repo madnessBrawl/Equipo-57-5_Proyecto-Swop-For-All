@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,7 +11,7 @@ import { Comunidad, ComunidadService } from '../../servicios/comunidad.service';
   templateUrl: './ver-comunidades.html',
   styleUrls: ['./ver-comunidades.css']
 })
-export class VerComunidadesComponent implements OnInit {
+export class VerComunidadesComponent implements OnInit, OnDestroy {
   public comunidades: Comunidad[] = [];
   public cargando: boolean = false;
 
@@ -26,26 +26,37 @@ export class VerComunidadesComponent implements OnInit {
   public pasoSolicitud: 'pregunta_usuario' | 'confirmacion_admin' = 'pregunta_usuario';
 
   public usuarioActual: string = '';
+  public esAdministrador: boolean = false;
+
+  // Modal de eliminación múltiple exclusivo para Administrador de la página (Historia 3)
+  public mostrarModalEliminarAdmin: boolean = false;
+  public comunidadesSeleccionadasAdmin: string[] = [];
+  public eliminandoAdmin: boolean = false;
+  private intervaloSync: any = null;
 
   constructor(
     private comunidadService: ComunidadService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.usuarioActual = this.comunidadService.obtenerUsuarioActual();
+    this.esAdministrador = this.comunidadService.esAdministradorPagina();
+    this.cargando = true;
 
-    // PASO 1 (instantaneo): Mostrar datos desde cache local sin esperar la red
-    const datosInstantaneos = this.comunidadService.obtenerComunidadesInstantaneas();
-    if (datosInstantaneos.length > 0) {
-      this.comunidades = datosInstantaneos;
-      this.cargando = false;
-    } else {
-      this.cargando = true;
-    }
-
-    // PASO 2 (en segundo plano): Sincronizar silenciosamente con el backend
     this.cargarComunidades();
+
+    // Sincronización periódica ligera con la persistencia del backend
+    this.intervaloSync = setInterval(() => {
+      this.cargarComunidades();
+    }, 3000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.intervaloSync) {
+      clearInterval(this.intervaloSync);
+    }
   }
 
   cargarComunidades(): void {
@@ -53,9 +64,11 @@ export class VerComunidadesComponent implements OnInit {
       next: (data) => {
         this.comunidades = data;
         this.cargando = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.cargando = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -155,5 +168,57 @@ export class VerComunidadesComponent implements OnInit {
 
   volverDashboard(): void {
     this.router.navigate(['/dashboard']);
+  }
+
+  // ── Historia 3: Eliminar comunidades (Administrador de página) ─────────────
+  abrirModalEliminarAdmin(): void {
+    if (!this.esAdministrador) return;
+    this.comunidadesSeleccionadasAdmin = [];
+    this.mostrarModalEliminarAdmin = true;
+  }
+
+  cerrarModalEliminarAdmin(): void {
+    this.mostrarModalEliminarAdmin = false;
+    this.comunidadesSeleccionadasAdmin = [];
+  }
+
+  toggleSeleccionComunidadAdmin(id: string): void {
+    const idx = this.comunidadesSeleccionadasAdmin.indexOf(id);
+    if (idx >= 0) {
+      this.comunidadesSeleccionadasAdmin.splice(idx, 1);
+    } else {
+      this.comunidadesSeleccionadasAdmin.push(id);
+    }
+  }
+
+  estaSeleccionadaAdmin(id: string): boolean {
+    return this.comunidadesSeleccionadasAdmin.includes(id);
+  }
+
+  confirmarEliminacionAdmin(): void {
+    if (!this.esAdministrador || this.eliminandoAdmin) return;
+    if (this.comunidadesSeleccionadasAdmin.length === 0) {
+      alert('Por favor seleccione una o más comunidades para eliminar.');
+      return;
+    }
+
+    this.eliminandoAdmin = true;
+    const ids = [...this.comunidadesSeleccionadasAdmin];
+    this.comunidadService.eliminarComunidadesAdmin(ids).subscribe({
+      next: (res) => {
+        this.eliminandoAdmin = false;
+        if (!res.exito) {
+          alert(res.mensaje);
+          return;
+        }
+        const eliminadasSet = new Set(ids);
+        this.comunidades = this.comunidades.filter(c => !eliminadasSet.has(c.id));
+        this.cerrarModalEliminarAdmin();
+        alert('Comunidades eliminadas con éxito');
+      },
+      error: () => {
+        this.eliminandoAdmin = false;
+      }
+    });
   }
 }

@@ -1,10 +1,11 @@
 ﻿import { Component, signal } from '@angular/core';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { HeaderComponent } from './header/header';
+import { NotificacionInvitacionComponent } from './comunidad/notificacion-invitacion/notificacion-invitacion';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, HeaderComponent],
+  imports: [RouterOutlet, HeaderComponent, NotificacionInvitacionComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
