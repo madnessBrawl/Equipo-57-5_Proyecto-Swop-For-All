@@ -9,6 +9,25 @@
     </button>
   </header>
 
+  <nav class="pestanas" role="tablist" aria-label="Opciones del inventario">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestanaActual === 'inventario'"
+      [class.activa]="pestanaActual === 'inventario'"
+      (click)="cambiarPestana('inventario')">
+      Inventario
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestanaActual === 'eliminar'"
+      [class.activa]="pestanaActual === 'eliminar'"
+      (click)="cambiarPestana('eliminar')">
+      Eliminar libros
+    </button>
+  </nav>
+
   @if (error) {
     <p class="mensaje error" role="alert">{{ error }}</p>
   }
@@ -82,10 +101,12 @@
   } @else if (libros.length === 0) {
     <section class="vacio">
       <h3>Tu inventario está vacío</h3>
-      <p>Añade un libro para que aparezca aquí.</p>
+      <p>{{ pestanaActual === 'inventario' ? 'Añade un libro para que aparezca aquí.' : 'No hay libros para eliminar.' }}</p>
     </section>
   } @else {
-    <section class="lista-libros" aria-label="Libros de mi inventario">
+    <section
+      class="lista-libros"
+      [attr.aria-label]="pestanaActual === 'inventario' ? 'Libros de mi inventario' : 'Libros que puedo eliminar'">
       @for (libro of libros; track libro.id) {
         <article class="libro">
           @if (libro.portadaUrl) {
@@ -93,20 +114,117 @@
           } @else {
             <div class="portada sin-portada" aria-hidden="true">📖</div>
           }
-          <div class="detalle">
-            <h3>{{ libro.titulo }}</h3>
-            <p><strong>Autor:</strong> {{ libro.autor || 'Autor desconocido' }}</p>
-            @if (libro.descripcion) {
-              <p>{{ libro.descripcion }}</p>
-            }
-            @if (libro.isbn) {
-              <p><strong>ISBN:</strong> {{ libro.isbn }}</p>
-            }
-            <span class="categoria">{{ libro.categoria || 'General' }}</span>
-          </div>
+          @if (libroEditandoId === libro.id && borradorLibro) {
+            <form class="detalle formulario-edicion" novalidate (ngSubmit)="solicitarGuardarEdicion()">
+              <h3>Modificar libro</h3>
+              <label>
+                Título
+                <input name="tituloEdicion" [(ngModel)]="borradorLibro.titulo" maxlength="250" required>
+              </label>
+              @if (intentoGuardarEdicion && !borradorLibro.titulo.trim()) {
+                <small class="error-campo">El título es obligatorio.</small>
+              }
+              <label>
+                Autor
+                <input name="autorEdicion" [(ngModel)]="borradorLibro.autor" maxlength="200">
+              </label>
+              <label>
+                Descripción
+                <textarea name="descripcionEdicion" [(ngModel)]="borradorLibro.descripcion" rows="3"></textarea>
+              </label>
+              <label>
+                ISBN
+                <input name="isbnEdicion" [(ngModel)]="borradorLibro.isbn" inputmode="numeric" maxlength="13">
+              </label>
+              @if (intentoGuardarEdicion && isbnEdicionInvalido) {
+                <small class="error-campo">El ISBN debe tener exactamente 13 dígitos.</small>
+              }
+              <label>
+                Categoría
+                <input name="categoriaEdicion" [(ngModel)]="borradorLibro.categoria" maxlength="100">
+              </label>
+              <div class="acciones-libro">
+                <button class="boton-principal" type="submit" [disabled]="guardandoEdicion">
+                  {{ guardandoEdicion ? 'Guardando…' : 'Guardar cambios' }}
+                </button>
+                <button class="boton-secundario" type="button" (click)="solicitarCancelarEdicion()">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="detalle">
+              <h3>{{ libro.titulo }}</h3>
+              <p><strong>Autor:</strong> {{ libro.autor || 'Autor desconocido' }}</p>
+              @if (libro.descripcion) {
+                <p>{{ libro.descripcion }}</p>
+              }
+              @if (libro.isbn) {
+                <p><strong>ISBN:</strong> {{ libro.isbn }}</p>
+              }
+              <span class="categoria">{{ libro.categoria || 'General' }}</span>
+              @if (pestanaActual === 'inventario') {
+                <button
+                  type="button"
+                  class="boton-icono"
+                  [attr.aria-label]="'Modificar ' + libro.titulo"
+                  title="Modificar"
+                  (click)="iniciarEdicion(libro)">
+                  <span aria-hidden="true">✎</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="boton-eliminar"
+                  [disabled]="eliminandoLibro"
+                  (click)="solicitarEliminarLibro(libro)">
+                  Eliminar
+                </button>
+              }
+            </div>
+          }
         </article>
       }
     </section>
+  }
+
+  @if (mostrarConfirmacionAccion) {
+    <div class="capa-confirmacion">
+      <section class="confirmacion" role="dialog" aria-modal="true" aria-labelledby="accion-titulo">
+        <h3 id="accion-titulo">
+          @if (mostrarConfirmacionAccion === 'guardar') {
+            Confirmar cambios
+          } @else if (mostrarConfirmacionAccion === 'eliminar') {
+            Confirmar eliminación
+          } @else {
+            Cambios sin guardar
+          }
+        </h3>
+        <p>
+          @if (mostrarConfirmacionAccion === 'guardar') {
+            ¿Confirmas que quieres guardar las modificaciones de <strong>{{ borradorLibro?.titulo }}</strong>?
+          } @else if (mostrarConfirmacionAccion === 'eliminar') {
+            ¿Estás seguro de que quieres eliminar <strong>{{ libroPendiente?.titulo }}</strong> de tu inventario? Esta acción no se puede deshacer.
+          } @else {
+            Tus modificaciones no fueron guardadas. ¿Estás seguro de que quieres salir sin guardar?
+          }
+        </p>
+        <div class="acciones-dialogo">
+          <button type="button" class="boton-principal" (click)="confirmarAccion()">
+            @if (mostrarConfirmacionAccion === 'guardar') {
+              Guardar cambios
+            } @else if (mostrarConfirmacionAccion === 'eliminar') {
+              Sí, eliminar
+            } @else {
+              Salir sin guardar
+            }
+          </button>
+          <button type="button" class="boton-secundario" (click)="cancelarConfirmacion()">
+            Volver
+          </button>
+        </div>
+      </section>
+    </div>
   }
 
   @if (mostrarConfirmacion) {

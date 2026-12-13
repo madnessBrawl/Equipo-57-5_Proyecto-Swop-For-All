@@ -86,4 +86,33 @@ describe('GoogleBooksService', () => {
 
     expect(titulo).toBe('Rayuela');
   });
+
+  it('actualiza el libro y sincroniza la caché tras confirmación del backend', () => {
+    let tituloActualizado = '';
+    servicio.actualizarInventarioEnCache('ana', [new Libro('libro-1', 'Rayuela', 'Julio Cortázar')]);
+    servicio.actualizarLibroEnInventario(
+      new Libro('libro-1', 'Rayuela editada', 'Julio Cortázar'),
+      'ana'
+    ).subscribe(libro => tituloActualizado = libro.titulo);
+
+    const request = http.expectOne('http://localhost:3000/api/libros/libro-1');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.headers.get('x-usuario')).toBe('ana');
+    request.flush({ libro: { ...respuestaLibro, titulo: 'Rayuela editada' } });
+
+    expect(tituloActualizado).toBe('Rayuela editada');
+    expect(servicio.obtenerInventarioEnCache('ana')?.[0].titulo).toBe('Rayuela editada');
+  });
+
+  it('elimina el libro de la caché después de una respuesta satisfactoria', () => {
+    servicio.actualizarInventarioEnCache('ana', [new Libro('libro-1', 'Rayuela', 'Julio Cortázar')]);
+    servicio.eliminarLibroDelInventario('libro-1', 'ana').subscribe();
+
+    const request = http.expectOne('http://localhost:3000/api/libros/libro-1');
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.headers.get('x-usuario')).toBe('ana');
+    request.flush({ mensaje: 'Libro eliminado exitosamente.' });
+
+    expect(servicio.obtenerInventarioEnCache('ana')).toEqual([]);
+  });
 });

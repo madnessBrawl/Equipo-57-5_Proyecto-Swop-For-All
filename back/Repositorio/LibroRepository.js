@@ -98,6 +98,35 @@ class LibroRepository {
     return guardado.toJSON ? guardado.toJSON() : guardado;
   }
 
+  actualizarLibro(idLibro, datosActualizados) {
+    const libroActual = this._persistencia.buscarPorId(idLibro);
+    if (!libroActual) {
+      throw new Error(`El libro con ID ${idLibro} no existe.`);
+    }
+
+    const libroActualizado = new Libro({
+      ...libroActual.toJSON(),
+      titulo: datosActualizados.titulo,
+      autores: datosActualizados.autores,
+      descripcion: datosActualizados.descripcion,
+      isbn: datosActualizados.isbn,
+      categorias: datosActualizados.categorias
+    });
+    const errorValidacion = libroActualizado.validar();
+    if (errorValidacion) throw new Error(errorValidacion);
+
+    const guardado = this._persistencia.guardar(libroActualizado);
+    return guardado.toJSON ? guardado.toJSON() : guardado;
+  }
+
+  eliminarLibro(idLibro) {
+    const eliminado = this._persistencia.eliminar(idLibro);
+    if (!eliminado) {
+      throw new Error(`El libro con ID ${idLibro} no existe.`);
+    }
+    return eliminado;
+  }
+
   transferirLibros(oferta) {
     const movimientos = [
       ...(oferta.librosOfrecidos || []).map(libro => ({

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -15,16 +15,35 @@ import { GoogleBooksService, RespuestaAñadirLibro } from '../servicios/google-b
   styleUrl: './inventario.component.css'
 })
 export class InventarioComponent implements OnInit {
+  @HostListener('window:beforeunload', ['$event'])
+  advertirSalidaDelNavegador(evento: BeforeUnloadEvent): void {
+    if (!this.hayCambiosSinGuardar) return;
+    evento.preventDefault();
+    evento.returnValue = '';
+  }
+
   usuarioActual: string | null = null;
   libros: Libro[] = [];
   cargando = false;
   guardando = false;
+  guardandoEdicion = false;
+  eliminandoLibro = false;
   mostrarFormulario = false;
   mostrarConfirmacion = false;
+  pestanaActual: 'inventario' | 'eliminar' = 'inventario';
+  libroEditandoId: string | null = null;
+  borradorLibro: Libro | null = null;
+  mostrarConfirmacionAccion: 'guardar' | 'eliminar' | 'salir' | null = null;
+  libroPendiente: Libro | null = null;
+  pestanaPendiente: 'inventario' | 'eliminar' | null = null;
   tituloLibroAnadido = '';
   error = '';
   intentoGuardar = false;
+  intentoGuardarEdicion = false;
   private versionInventario = 0;
+  private estadoInicialEdicion = '';
+  private promesaSalida: Promise<boolean> | null = null;
+  private resolverSalida: ((permitirSalida: boolean) => void) | null = null;
 
   titulo = '';
   autor = '';
@@ -148,6 +167,209 @@ export class InventarioComponent implements OnInit {
 
   volverAlInventario(): void {
     this.mostrarConfirmacion = false;
+  }
+
+  get hayCambiosSinGuardar(): boolean {
+    return Boolean(this.borradorLibro && this.serializarBorrador() !== this.estadoInicialEdicion);
+  }
+
+  get isbnEdicionInvalido(): boolean {
+    const isbn = this.borradorLibro?.isbn.trim() || '';
+    return Boolean(isbn && !/^\d{13}$/.test(isbn));
+  }
+
+  puedeSalir(): boolean | Promise<boolean> {
+    if (!this.hayCambiosSinGuardar) return true;
+    if (this.promesaSalida) return this.promesaSalida;
+
+    this.pestanaPendiente = null;
+    this.mostrarConfirmacionAccion = 'salir';
+    this.changeDetector.markForCheck();
+    this.promesaSalida = new Promise<boolean>(resolve => {
+      this.resolverSalida = resolve;
+    });
+    return this.promesaSalida;
+  }
+
+  cambiarPestana(pestana: 'inventario' | 'eliminar'): void {
+    if (pestana === this.pestanaActual) return;
+    if (this.hayCambiosSinGuardar) {
+      this.pestanaPendiente = pestana;
+      this.mostrarConfirmacionAccion = 'salir';
+      return;
+    }
+    this.cerrarEdicion();
+    this.pestanaActual = pestana;
+  }
+
+  iniciarEdicion(libro: Libro): void {
+    this.libroEditandoId = libro.id;
+    this.borradorLibro = new Libro(
+      libro.id,
+      libro.titulo,
+      libro.autor,
+      libro.disponible,
+      libro.portadaUrl,
+      libro.descripcion,
+      libro.isbn,
+      libro.categoria
+    );
+    this.estadoInicialEdicion = this.serializarBorrador();
+    this.intentoGuardarEdicion = false;
+    this.error = '';
+  }
+
+  solicitarCancelarEdicion(): void {
+    if (this.hayCambiosSinGuardar) {
+      this.pestanaPendiente = null;
+      this.mostrarConfirmacionAccion = 'salir';
+      return;
+    }
+    this.cerrarEdicion();
+  }
+
+  solicitarGuardarEdicion(): void {
+    const borrador = this.borradorLibro;
+    if (!borrador) return;
+    this.intentoGuardarEdicion = true;
+    if (!borrador.titulo.trim()) {
+      this.error = 'El título es obligatorio.';
+      return;
+    }
+    if (borrador.isbn.trim() && !/^\d{13}$/.test(borrador.isbn.trim())) {
+      this.error = 'El ISBN debe tener exactamente 13 dígitos.';
+      return;
+    }
+    this.error = '';
+    this.mostrarConfirmacionAccion = 'guardar';
+  }
+
+  solicitarEliminarLibro(libro: Libro): void {
+    this.libroPendiente = libro;
+    this.mostrarConfirmacionAccion = 'eliminar';
+  }
+
+  confirmarAccion(): void {
+    const accion = this.mostrarConfirmacionAccion;
+    this.mostrarConfirmacionAccion = null;
+    if (accion === 'guardar') this.guardarEdicion();
+    if (accion === 'eliminar') this.eliminarLibro();
+    if (accion === 'salir') {
+      this.cerrarEdicion();
+      if (this.pestanaPendiente) this.pestanaActual = this.pestanaPendiente;
+      this.pestanaPendiente = null;
+      this.resolverDecisionSalida(true);
+    }
+  }
+
+  private guardarEdicion(): void {
+    const usuario = this.usuarioActual;
+    const borrador = this.borradorLibro;
+    if (!usuario || !borrador) return;
+
+    const libro = new Libro(
+      borrador.id,
+      borrador.titulo.trim(),
+      borrador.autor.trim(),
+      borrador.disponible,
+      borrador.portadaUrl,
+      borrador.descripcion.trim(),
+      borrador.isbn.trim(),
+      borrador.categoria.trim() || 'General'
+    );
+    this.guardandoEdicion = true;
+    this.librosService.actualizarLibroEnInventario(libro, usuario).pipe(
+      finalize(() => {
+        this.guardandoEdicion = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: actualizado => {
+        this.versionInventario += 1;
+        this.libros = this.libros.map(actual => actual.id === actualizado.id ? actualizado : actual);
+        this.librosService.actualizarInventarioEnCache(usuario, this.libros);
+        this.cerrarEdicion();
+        this.error = '';
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.error = this.mensajeErrorOperacion(error, 'No se pudieron guardar los cambios del libro.');
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  private eliminarLibro(): void {
+    const usuario = this.usuarioActual;
+    const libro = this.libroPendiente;
+    if (!usuario || !libro) return;
+
+    this.eliminandoLibro = true;
+    this.librosService.eliminarLibroDelInventario(libro.id, usuario).pipe(
+      finalize(() => {
+        this.eliminandoLibro = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: () => {
+        this.versionInventario += 1;
+        this.libros = this.libros.filter(actual => actual.id !== libro.id);
+        this.librosService.actualizarInventarioEnCache(usuario, this.libros);
+        this.libroPendiente = null;
+        this.error = '';
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.libroPendiente = null;
+        this.error = this.mensajeErrorOperacion(error, 'No se pudo eliminar el libro.');
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  cancelarConfirmacion(): void {
+    this.mostrarConfirmacionAccion = null;
+    this.libroPendiente = null;
+    this.pestanaPendiente = null;
+    this.resolverDecisionSalida(false);
+  }
+
+  private resolverDecisionSalida(permitirSalida: boolean): void {
+    const resolver = this.resolverSalida;
+    this.resolverSalida = null;
+    this.promesaSalida = null;
+    resolver?.(permitirSalida);
+  }
+
+  private cerrarEdicion(): void {
+    this.libroEditandoId = null;
+    this.borradorLibro = null;
+    this.estadoInicialEdicion = '';
+    this.intentoGuardarEdicion = false;
+    this.error = '';
+  }
+
+  private serializarBorrador(): string {
+    const borrador = this.borradorLibro;
+    return borrador
+      ? JSON.stringify([
+          borrador.titulo,
+          borrador.autor,
+          borrador.descripcion,
+          borrador.isbn,
+          borrador.categoria
+        ])
+      : '';
+  }
+
+  private mensajeErrorOperacion(error: unknown, alternativo: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const mensajeServidor = error.error?.error;
+      if (typeof mensajeServidor === 'string') return mensajeServidor;
+      if (error.status === 0) return 'No se pudo comunicar con el backend. Inténtelo de nuevo.';
+      return `El backend respondió con el estado ${error.status}.`;
+    }
+    return error instanceof Error ? error.message : alternativo;
   }
 
   private mensajeErrorInventario(error: unknown): string {

@@ -38,6 +38,7 @@ describe('ModificarOfertaComponent', () => {
           provide: IntercambioService,
           useValue: {
             obtenerPorParticipante: () => ofertasRespuesta,
+            obtenerMensajes: () => of([]),
             eliminarDeLista: () => {
               eliminaciones += 1;
               return of({ mensaje: 'Intercambio eliminado.' });

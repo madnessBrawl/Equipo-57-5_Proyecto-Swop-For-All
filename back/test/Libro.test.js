@@ -218,6 +218,44 @@ test('LibroController: Impide que un usuario modifique libros ajenos', () => {
   }
 });
 
+test('LibroController: Actualiza y elimina libros solo en el inventario de su propietario', () => {
+  const archivo = `libros-test-edicion-${process.pid}-${Date.now()}.json`;
+  try {
+    const repo = new LibroRepository({ persistencia: new LibroPersistencia([], undefined, archivo) });
+    const controller = new LibroController(repo);
+    controller.agregarLibroAInventario({
+      id: 'lib_edicion',
+      titulo: 'Rayuela',
+      autores: ['Julio Cortázar'],
+      isbn: '9781234567890',
+      categorias: ['Novela']
+    }, 'ana');
+
+    assert.throws(
+      () => controller.actualizarLibro('lib_edicion', { titulo: 'No autorizado' }, 'pedro'),
+      /No tiene permisos/
+    );
+    assert.throws(
+      () => controller.eliminarLibro('lib_edicion', 'pedro'),
+      /No tiene permisos/
+    );
+
+    const actualizacion = controller.actualizarLibro('lib_edicion', {
+      titulo: 'Rayuela revisada',
+      autores: ['Julio Cortázar'],
+      isbn: '9781234567890',
+      categorias: ['Ficción']
+    }, 'ANA');
+    assert.strictEqual(actualizacion.libro.titulo, 'Rayuela revisada');
+    assert.strictEqual(actualizacion.libro.propietario, 'ana');
+
+    controller.eliminarLibro('lib_edicion', 'ana');
+    assert.strictEqual(repo.obtenerPorId('lib_edicion'), null);
+  } finally {
+    fs.rmSync(path.join(__dirname, '..', 'Persistencia', archivo), { force: true });
+  }
+});
+
 /* ---------------- 5. Pruebas de Cifrado con ncrypt-js (RNF Seguridad / Confidencialidad) ---------------- */
 test('CifradoService: Encripta y desencripta datos usando ncrypt-js', () => {
   const cifrado = new CifradoService('clave-prueba-123');

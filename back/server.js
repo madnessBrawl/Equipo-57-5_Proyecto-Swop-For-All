@@ -98,6 +98,26 @@ const servidor = http.createServer(async (req, res) => {
       return responderJSON(res, 201, respuesta);
     }
 
+    const rutaLibro = ruta.match(/^\/api\/libros\/([^/]+)$/);
+    if (rutaLibro && metodo === 'PUT') {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para modificar libros.' });
+      }
+      const idLibro = decodeURIComponent(rutaLibro[1]);
+      const body = await parsearBodyJSON(req);
+      const respuesta = libroController.actualizarLibro(idLibro, body, usuarioSesion);
+      return responderJSON(res, 200, respuesta);
+    }
+
+    if (rutaLibro && metodo === 'DELETE') {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para eliminar libros.' });
+      }
+      const idLibro = decodeURIComponent(rutaLibro[1]);
+      const respuesta = libroController.eliminarLibro(idLibro, usuarioSesion);
+      return responderJSON(res, 200, respuesta);
+    }
+
     // GET /api/libros/google -> BÃºsqueda externa en Google Books API
     if (metodo === 'GET' && ruta === '/api/libros/google') {
       const query = parsedUrl.searchParams.get('q') || '';

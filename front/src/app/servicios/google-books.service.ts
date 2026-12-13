@@ -266,6 +266,47 @@ export class GoogleBooksService {
     );
   }
 
+  public actualizarLibroEnInventario(libro: Libro, usuario: string): Observable<Libro> {
+    const headers = new HttpHeaders({ 'x-usuario': usuario });
+    return this.http.put<{ libro: LibroBackend }>(
+      `${this.apiUrl}/libros/${encodeURIComponent(libro.id)}`,
+      {
+        titulo: libro.titulo,
+        autores: libro.autor ? [libro.autor] : [],
+        descripcion: libro.descripcion,
+        isbn: libro.isbn,
+        categorias: [libro.categoria]
+      },
+      { headers }
+    ).pipe(
+      map(respuesta => {
+        if (!respuesta.libro?.id) {
+          throw new Error('El backend no confirmó los cambios del libro.');
+        }
+        const actualizado = this.convertirLibroBackend(respuesta.libro);
+        const inventario = this.obtenerInventarioEnCache(usuario) || [];
+        this.actualizarInventarioEnCache(
+          usuario,
+          inventario.map(actual => actual.id === actualizado.id ? actualizado : actual)
+        );
+        return actualizado;
+      })
+    );
+  }
+
+  public eliminarLibroDelInventario(idLibro: string, usuario: string): Observable<void> {
+    const headers = new HttpHeaders({ 'x-usuario': usuario });
+    return this.http.delete<void>(
+      `${this.apiUrl}/libros/${encodeURIComponent(idLibro)}`,
+      { headers }
+    ).pipe(
+      map(() => {
+        const inventario = this.obtenerInventarioEnCache(usuario) || [];
+        this.actualizarInventarioEnCache(usuario, inventario.filter(libro => libro.id !== idLibro));
+      })
+    );
+  }
+
   private convertirLibroBackend(libro: LibroBackend): Libro {
     return new Libro(
       libro.id,

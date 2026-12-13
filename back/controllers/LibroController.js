@@ -127,6 +127,57 @@ class LibroController {
     return this.libroRepository.actualizarDisponibilidad(idLibro, disponible);
   }
 
+  actualizarLibro(idLibro, datosLibro, usuarioSesion) {
+    if (!usuarioSesion || typeof usuarioSesion !== 'string' || !usuarioSesion.trim()) {
+      throw new Error('Debe iniciar sesión para modificar libros.');
+    }
+    if (!datosLibro || typeof datosLibro !== 'object' || Array.isArray(datosLibro)) {
+      throw new Error('Datos del libro inválidos.');
+    }
+
+    const libroActual = this.libroRepository.obtenerPorId(idLibro);
+    if (!libroActual) {
+      throw new Error('El libro especificado no existe.');
+    }
+    if (!libroActual.propietario ||
+        libroActual.propietario.toLowerCase() !== usuarioSesion.trim().toLowerCase()) {
+      throw new Error('No tiene permisos para modificar este libro.');
+    }
+
+    const isbn = datosLibro.isbn == null ? '' : String(datosLibro.isbn).trim();
+    if (isbn && !/^\d{13}$/.test(isbn)) {
+      throw new Error('El ISBN debe tener exactamente 13 dígitos.');
+    }
+
+    const autores = datosLibro.autores ?? (datosLibro.autor ? [datosLibro.autor] : []);
+    const categorias = datosLibro.categorias ?? (datosLibro.categoria ? [datosLibro.categoria] : []);
+    const libro = this.libroRepository.actualizarLibro(idLibro, {
+      titulo: datosLibro.titulo,
+      autores,
+      descripcion: datosLibro.descripcion,
+      isbn,
+      categorias
+    });
+    return { mensaje: 'Libro actualizado exitosamente.', libro };
+  }
+
+  eliminarLibro(idLibro, usuarioSesion) {
+    if (!usuarioSesion || typeof usuarioSesion !== 'string' || !usuarioSesion.trim()) {
+      throw new Error('Debe iniciar sesión para eliminar libros.');
+    }
+
+    const libro = this.libroRepository.obtenerPorId(idLibro);
+    if (!libro) {
+      throw new Error('El libro especificado no existe.');
+    }
+    if (!libro.propietario || libro.propietario.toLowerCase() !== usuarioSesion.trim().toLowerCase()) {
+      throw new Error('No tiene permisos para eliminar este libro.');
+    }
+
+    this.libroRepository.eliminarLibro(idLibro);
+    return { mensaje: 'Libro eliminado exitosamente.', id: idLibro };
+  }
+
   transferirLibros(intercambio) {
     return this.libroRepository.transferirLibros(intercambio);
   }

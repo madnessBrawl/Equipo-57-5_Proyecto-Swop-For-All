@@ -9,6 +9,8 @@ describe('InventarioComponent', () => {
   let inventarioCache: Libro[] | null;
   let inventarioRespuesta: Observable<Libro[]>;
   let solicitudesDeAlta: number;
+  let solicitudesDeActualizacion: number;
+  let solicitudesDeEliminacion: number;
   let fixture: ComponentFixture<InventarioComponent>;
 
   beforeEach(() => {
@@ -27,6 +29,8 @@ describe('InventarioComponent', () => {
     inventarioCache = null;
     inventarioRespuesta = of([]);
     solicitudesDeAlta = 0;
+    solicitudesDeActualizacion = 0;
+    solicitudesDeEliminacion = 0;
     const servicioMock = {
       obtenerInventarioEnCache: () => inventarioCache ? [...inventarioCache] : null,
       actualizarInventarioEnCache: (_usuario: string, libros: Libro[]) => inventarioCache = [...libros],
@@ -42,6 +46,14 @@ describe('InventarioComponent', () => {
             disponible: true
           }
         });
+      },
+      actualizarLibroEnInventario: (libro: Libro) => {
+        solicitudesDeActualizacion += 1;
+        return of(libro);
+      },
+      eliminarLibroDelInventario: () => {
+        solicitudesDeEliminacion += 1;
+        return of(undefined);
       }
     };
 
@@ -102,5 +114,82 @@ describe('InventarioComponent', () => {
 
     expect(solicitudesDeAlta).toBe(1);
     expect(fixture.componentInstance.mostrarConfirmacion).toBe(true);
+  });
+
+  it('advierte y descarta los cambios si se cancela una edición sin guardar', () => {
+    const libro = new Libro('libro-1', 'Rayuela', 'Julio Cortázar');
+    inventarioCache = [libro];
+    inventarioRespuesta = of([libro]);
+    fixture = TestBed.createComponent(InventarioComponent);
+    fixture.detectChanges();
+
+    const componente = fixture.componentInstance;
+    componente.iniciarEdicion(libro);
+    componente.borradorLibro!.titulo = 'Rayuela modificada';
+    componente.solicitarCancelarEdicion();
+
+    expect(componente.mostrarConfirmacionAccion).toBe('salir');
+    componente.confirmarAccion();
+
+    expect(componente.libroEditandoId).toBeNull();
+    expect(componente.libros[0].titulo).toBe('Rayuela');
+  });
+
+  it('muestra la confirmación de la aplicación al navegar con cambios sin guardar', async () => {
+    const libro = new Libro('libro-1', 'Rayuela', 'Julio Cortázar');
+    inventarioCache = [libro];
+    inventarioRespuesta = of([libro]);
+    fixture = TestBed.createComponent(InventarioComponent);
+    fixture.detectChanges();
+
+    const componente = fixture.componentInstance;
+    componente.iniciarEdicion(libro);
+    componente.borradorLibro!.titulo = 'Rayuela modificada';
+    const resultadoNavegacion = componente.puedeSalir();
+    fixture.detectChanges(false);
+
+    expect(componente.mostrarConfirmacionAccion).toBe('salir');
+    expect(fixture.nativeElement.textContent).toContain('Tus modificaciones no fueron guardadas');
+    componente.cancelarConfirmacion();
+    await expect(resultadoNavegacion).resolves.toBe(false);
+    fixture.destroy();
+  });
+
+  it('pide confirmar antes de persistir una edición', () => {
+    const libro = new Libro('libro-1', 'Rayuela', 'Julio Cortázar');
+    inventarioCache = [libro];
+    inventarioRespuesta = of([libro]);
+    fixture = TestBed.createComponent(InventarioComponent);
+    fixture.detectChanges();
+
+    const componente = fixture.componentInstance;
+    componente.iniciarEdicion(libro);
+    componente.borradorLibro!.titulo = 'Rayuela modificada';
+    componente.solicitarGuardarEdicion();
+
+    expect(componente.mostrarConfirmacionAccion).toBe('guardar');
+    expect(solicitudesDeActualizacion).toBe(0);
+    componente.confirmarAccion();
+
+    expect(solicitudesDeActualizacion).toBe(1);
+    expect(componente.libros[0].titulo).toBe('Rayuela modificada');
+  });
+
+  it('solicita confirmación antes de eliminar un libro', () => {
+    const libro = new Libro('libro-1', 'Rayuela', 'Julio Cortázar');
+    inventarioCache = [libro];
+    inventarioRespuesta = of([libro]);
+    fixture = TestBed.createComponent(InventarioComponent);
+    fixture.detectChanges();
+
+    const componente = fixture.componentInstance;
+    componente.solicitarEliminarLibro(libro);
+
+    expect(componente.mostrarConfirmacionAccion).toBe('eliminar');
+    expect(solicitudesDeEliminacion).toBe(0);
+    componente.confirmarAccion();
+
+    expect(solicitudesDeEliminacion).toBe(1);
+    expect(componente.libros).toEqual([]);
   });
 });

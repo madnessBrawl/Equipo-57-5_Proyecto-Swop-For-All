@@ -49,5 +49,22 @@
     "disponible": true,
     "propietario": "Mitzuki89",
     "fechaRegistro": "2026-12-01T14:52:51.186Z"
+  },
+  {
+    "id": "lib_mxl3fq6d_64hrh",
+    "titulo": "Luna de Pluton",
+    "autores": [
+      "Dross"
+    ],
+    "autoresTexto": "Dross",
+    "descripcion": "Libro basado",
+    "portadaUrl": "",
+    "isbn": "2145192076512",
+    "categorias": [
+      "Ficcion"
+    ],
+    "disponible": true,
+    "propietario": "Diego",
+    "fechaRegistro": "2026-12-13T00:16:29.509Z"
   }
 ]

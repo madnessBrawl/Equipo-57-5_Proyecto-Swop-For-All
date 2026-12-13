@@ -23,7 +23,11 @@ export const routes: Routes = [
   { path: 'perfil', component: ModificarPerfilComponent },
 
   // Ruta Inventario personal del usuario
-  { path: 'inventario', component: InventarioComponent },
+  {
+    path: 'inventario',
+    component: InventarioComponent,
+    canDeactivate: [(component: InventarioComponent) => component.puedeSalir()]
+  },
   {
     path: 'libros-deseados',
     loadComponent: () => import('./libros-deseados/libros-deseados.component')
