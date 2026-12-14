@@ -180,6 +180,18 @@
           placeholder="Cuéntale a otros lectores sobre tus intereses literarios o tipos de libros que buscas intercambiar..."></textarea>
       </div>
 
+      <!-- Apartado para eliminar perfil debajo de biografia personal -->
+      <div class="zona-eliminar-perfil">
+        <button
+          type="button"
+          id="boton-eliminar-perfil"
+          class="boton-rojo-eliminar"
+          [disabled]="verificandoEliminacion"
+          (click)="solicitarEliminarPerfil()">
+          {{ verificandoEliminacion ? 'Verificando intercambios...' : 'Eliminar Perfil' }}
+        </button>
+      </div>
+
       <!-- Botones de accion -->
       <div id="contenedor-botones-acciones" class="barra-acciones-formulario">
         <button 
@@ -201,5 +213,59 @@
     </form>
 
   </section>
+
+  <!-- Modal de aviso cuando existen intercambios activos -->
+  @if (mostrarModalErrorIntercambio) {
+    <div id="modal-error-intercambio" class="fondo-modal-eliminar">
+      <div class="tarjeta-modal-eliminar" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-error-intercambio">
+        <h3 id="titulo-modal-error-intercambio" class="titulo-modal-eliminar">No puedes eliminar tu perfil</h3>
+        <p class="descripcion-modal-eliminar">
+          {{ mensajeErrorIntercambio }}
+        </p>
+        <div class="acciones-modal-eliminar">
+          <button
+            type="button"
+            id="boton-cerrar-error-intercambio"
+            class="boton-primario-guardar"
+            (click)="cerrarModalErrorIntercambio()">
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de confirmacion con contador regresivo para eliminar perfil -->
+  @if (mostrarModalEliminar) {
+    <div id="modal-eliminar-perfil" class="fondo-modal-eliminar">
+      <div class="tarjeta-modal-eliminar" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-eliminar">
+        <h3 id="titulo-modal-eliminar" class="titulo-modal-eliminar">Advertencia!!</h3>
+        <div id="contador-eliminar-perfil" class="contador-regresivo-eliminar">
+          {{ contadorEliminar }}
+        </div>
+        <p class="descripcion-modal-eliminar">
+          Al darle al botón de eliminar se eliminará tu perfil de forma permanente y se retirarán tus libros propios del catálogo global.
+        </p>
+        <div class="acciones-modal-eliminar">
+          <button
+            type="button"
+            id="boton-cancelar-eliminar"
+            class="boton-secundario-cancelar"
+            [disabled]="eliminandoPerfil"
+            (click)="cancelarEliminacion()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            id="boton-confirmar-eliminar"
+            class="boton-rojo-eliminar"
+            [disabled]="contadorEliminar > 0 || eliminandoPerfil"
+            (click)="confirmarEliminarPerfil()">
+            {{ eliminandoPerfil ? 'Eliminando...' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
 </main>

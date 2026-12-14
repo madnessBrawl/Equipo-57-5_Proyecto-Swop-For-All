@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -47,7 +47,7 @@ export class PerfilLectorDominio {
   templateUrl: './modificar-perfil.html',
   styleUrls: ['./estilos-modificar-perfil.css']
 })
-export class ModificarPerfilComponent implements OnInit {
+export class ModificarPerfilComponent implements OnInit, OnDestroy {
   perfilOriginal!: PerfilLectorDominio;
 
   datosFormulario = {
@@ -66,6 +66,14 @@ export class ModificarPerfilComponent implements OnInit {
   tipoNotificacion: 'exito' | 'error' = 'exito';
   guardando: boolean = false;
 
+  mostrarModalEliminar: boolean = false;
+  mostrarModalErrorIntercambio: boolean = false;
+  mensajeErrorIntercambio: string = '';
+  contadorEliminar: number = 10;
+  verificandoEliminacion: boolean = false;
+  eliminandoPerfil: boolean = false;
+  private intervaloContador: ReturnType<typeof setInterval> | null = null;
+
   // Lista de generos favoritos seleccionados (maximo 3)
   generosSeleccionados: string[] = [];
 
@@ -78,7 +86,7 @@ export class ModificarPerfilComponent implements OnInit {
   private readonly API_PERFIL = 'http://localhost:3000/api/perfil';
   private readonly API_CALIFICACIONES = 'http://localhost:3000/api/calificaciones';
 
-  constructor(private router: Router, private http: HttpClient) {}
+  constructor(private router: Router, private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.cargarPerfilDesdeSesion();
@@ -291,6 +299,116 @@ export class ModificarPerfilComponent implements OnInit {
 
   cancelar(): void {
     this.router.navigate(['/dashboard']);
+  }
+
+  ngOnDestroy(): void {
+    this.detenerContador();
+  }
+
+  solicitarEliminarPerfil(): void {
+    const usuario = this.perfilOriginal?.usuario || this.datosFormulario.usuario;
+    if (!usuario) {
+      this.mostrarMensaje('No se pudo identificar el usuario activo.', 'error');
+      return;
+    }
+
+    this.verificandoEliminacion = true;
+    this.mensajeNotificacion = '';
+
+    this.http.get<{ puedeEliminar: boolean; mensaje?: string }>(
+      `${this.API_PERFIL}/${encodeURIComponent(usuario)}/puede-eliminar`
+    ).pipe(
+      catchError(err => of({
+        puedeEliminar: false,
+        mensaje: err?.error?.error || 'No se pudo verificar el estado de tus intercambios.'
+      }))
+    ).subscribe(res => {
+      this.verificandoEliminacion = false;
+      if (!res.puedeEliminar) {
+        this.mensajeErrorIntercambio =
+          res.mensaje || 'Debes finalizar todo intercambio antes de intentar eliminar tu perfil.';
+        this.mostrarModalErrorIntercambio = true;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      this.iniciarModalEliminacion();
+      this.cdr.detectChanges();
+    });
+  }
+
+  cerrarModalErrorIntercambio(): void {
+    this.mostrarModalErrorIntercambio = false;
+    this.mensajeErrorIntercambio = '';
+  }
+
+  private iniciarModalEliminacion(): void {
+    this.detenerContador();
+    this.contadorEliminar = 10;
+    this.mostrarModalEliminar = true;
+    this.intervaloContador = setInterval(() => {
+      if (this.contadorEliminar > 0) {
+        this.contadorEliminar -= 1;
+      }
+      if (this.contadorEliminar <= 0) {
+        this.detenerContador();
+      }
+      this.cdr.detectChanges();
+    }, 1000);
+  }
+
+  private detenerContador(): void {
+    if (this.intervaloContador !== null) {
+      clearInterval(this.intervaloContador);
+      this.intervaloContador = null;
+    }
+  }
+
+  cancelarEliminacion(): void {
+    this.detenerContador();
+    this.mostrarModalEliminar = false;
+  }
+
+  confirmarEliminarPerfil(): void {
+    if (this.contadorEliminar > 0 || this.eliminandoPerfil) {
+      return;
+    }
+
+    const usuario = this.perfilOriginal?.usuario || this.datosFormulario.usuario;
+    if (!usuario) {
+      return;
+    }
+
+    this.eliminandoPerfil = true;
+    const headers = new HttpHeaders({ 'x-usuario': usuario });
+
+    this.http.delete<{ mensaje?: string; error?: string }>(this.API_PERFIL, {
+      headers,
+      body: { usuarioSesion: usuario }
+    }).pipe(
+      catchError(err => of({ error: err?.error?.error || 'Error al eliminar el perfil.' }))
+    ).subscribe(res => {
+      this.eliminandoPerfil = false;
+
+      if (res?.error) {
+        this.cancelarEliminacion();
+        this.mostrarMensaje(res.error, 'error');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      this.detenerContador();
+      this.mostrarModalEliminar = false;
+      sessionStorage.removeItem('usuarioLogueado');
+      sessionStorage.removeItem('comunidadActivaId');
+      sessionStorage.removeItem('libroSolicitado');
+      localStorage.removeItem('usuarioLogueado');
+      localStorage.removeItem('oferta_activa');
+      localStorage.removeItem('oferta_activa_id');
+      localStorage.removeItem('ncrypt_oferta_activa');
+      localStorage.removeItem('ncrypt_libro_solicitado');
+      this.router.navigate(['/']);
+    });
   }
 
   private mostrarMensaje(texto: string, tipo: 'exito' | 'error'): void {

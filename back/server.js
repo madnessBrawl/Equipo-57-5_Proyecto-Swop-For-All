@@ -217,6 +217,30 @@ const servidor = http.createServer(async (req, res) => {
       });
     }
 
+    // GET /api/perfil/:usuario/puede-eliminar -> Verifica si el lector tiene intercambios activos
+    if (metodo === 'GET' && ruta.startsWith('/api/perfil/') && ruta.endsWith('/puede-eliminar')) {
+      const usuario = decodeURIComponent(
+        ruta.slice('/api/perfil/'.length, -'/puede-eliminar'.length)
+      ).trim();
+      if (!usuario) {
+        return responderJSON(res, 400, { error: 'Usuario requerido.' });
+      }
+      const estadosActivos = ['Pendiente', 'Modificada', 'Aceptada'];
+      const tieneIntercambioActivo = intercambioPersistencia
+        .obtenerTodos()
+        .some(i =>
+          estadosActivos.includes(i.estado) &&
+          (i.remitente === usuario || i.destinatario === usuario)
+        );
+      if (tieneIntercambioActivo) {
+        return responderJSON(res, 200, {
+          puedeEliminar: false,
+          mensaje: 'Debes finalizar todo intercambio antes de intentar eliminar tu perfil.'
+        });
+      }
+      return responderJSON(res, 200, { puedeEliminar: true });
+    }
+
     // GET /api/perfil/:usuario -> Consultar perfil del lector
     if (metodo === 'GET' && ruta.startsWith('/api/perfil/')) {
       const usuario = decodeURIComponent(ruta.replace('/api/perfil/', ''));
@@ -230,6 +254,95 @@ const servidor = http.createServer(async (req, res) => {
       const usuario = usuarioSesion || body.usuarioSesion || body.usuario;
       const respuesta = perfilController.actualizarPerfil(usuario, body);
       return responderJSON(res, respuesta.codigo, respuesta.datos || { error: respuesta.error });
+    }
+
+    // DELETE /api/perfil -> Eliminar perfil, libros del catálogo y todo rastro en JSON
+    if (metodo === 'DELETE' && ruta === '/api/perfil') {
+      const body = await parsearBodyJSON(req);
+      const usuario = (usuarioSesion || body.usuarioSesion || body.usuario || '').trim();
+      if (!usuario) {
+        return responderJSON(res, 401, { error: 'Debes iniciar sesión para eliminar tu perfil.' });
+      }
+
+      const estadosActivos = ['Pendiente', 'Modificada', 'Aceptada'];
+      const tieneIntercambioActivo = intercambioPersistencia
+        .obtenerTodos()
+        .some(i =>
+          estadosActivos.includes(i.estado) &&
+          (i.remitente === usuario || i.destinatario === usuario)
+        );
+
+      if (tieneIntercambioActivo) {
+        return responderJSON(res, 409, {
+          error: 'Debes finalizar todo intercambio antes de intentar eliminar tu perfil.'
+        });
+      }
+
+      // 1. Retirar libros propios del catálogo global
+      const libroPersistencia =
+        libroController._libroService?._libroRepository?._persistencia ||
+        new (require('./Persistencia/LibroPersistencia'))();
+      for (const libro of libroPersistencia.obtenerTodos().filter(l => l.propietario === usuario)) {
+        libroPersistencia.eliminar(libro.id);
+      }
+
+      // 2. Eliminar lista de deseos del usuario
+      if (typeof listaDeseadosPersistencia !== 'undefined') {
+        for (const deseo of listaDeseadosPersistencia.obtenerTodos().filter(d => d.usuario === usuario)) {
+          listaDeseadosPersistencia.eliminar(deseo.id);
+        }
+      }
+
+      // 3. Eliminar intercambios históricos del usuario
+      for (const intercambio of intercambioPersistencia
+        .obtenerTodos()
+        .filter(i => i.remitente === usuario || i.destinatario === usuario)) {
+        intercambioPersistencia.eliminar(intercambio.id);
+      }
+
+      // 4. Eliminar calificaciones asociadas al usuario
+      if (typeof calificacionPersistencia !== 'undefined') {
+        for (const cal of calificacionPersistencia
+          .obtenerTodos()
+          .filter(c => c.calificador === usuario || c.calificado === usuario)) {
+          calificacionPersistencia.eliminar(cal.id);
+        }
+      }
+
+      // 5. Eliminar comunidades creadas por el usuario y removerlo de membresías
+      for (const com of comunidadPersistencia.obtenerTodos()) {
+        if (com.creador === usuario || com.administrador === usuario) {
+          comunidadPersistencia.eliminar(com.id);
+        } else if (Array.isArray(com.miembros) && com.miembros.includes(usuario)) {
+          com.miembros = com.miembros.filter(m => m !== usuario);
+          comunidadPersistencia.guardar(com);
+        }
+      }
+
+      // 6. Eliminar invitaciones de comunidad asociadas al usuario
+      if (typeof invitacionComunidadPersistencia !== 'undefined') {
+        for (const inv of invitacionComunidadPersistencia
+          .obtenerTodos()
+          .filter(i => i.usuario === usuario || i.remitente === usuario || i.invitadoPor === usuario)) {
+          invitacionComunidadPersistencia.eliminar(inv.id);
+        }
+      }
+
+      // 7. Eliminar perfil y usuario
+      const perfilPersistencia =
+        perfilController.servicio?.persistencia ||
+        new (require('./Persistencia/PerfilPersistencia'))();
+      for (const perfil of perfilPersistencia.obtenerTodos().filter(p => p.usuario === usuario)) {
+        perfilPersistencia.eliminar(perfil.id);
+      }
+
+      for (const u of usuarioPersistencia.obtenerTodos().filter(usr => usr.usuario === usuario)) {
+        usuarioPersistencia.eliminar(u.id);
+      }
+
+      return responderJSON(res, 200, {
+        mensaje: 'Perfil, libros y datos asociados eliminados correctamente.'
+      });
     }
 
     /* ---------------- 3. RUTAS DE COMUNIDADES ---------------- */

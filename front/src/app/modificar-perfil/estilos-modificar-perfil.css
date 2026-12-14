@@ -280,3 +280,82 @@
   color: #555555;
   font-style: italic;
 }
+
+
+/* Apartado para eliminar perfil */
+.zona-eliminar-perfil {
+  margin-top: 12px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.boton-rojo-eliminar {
+  background-color: #c62828;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.boton-rojo-eliminar:hover:not(:disabled) {
+  background-color: #a71d1d;
+}
+
+.boton-rojo-eliminar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Modal de confirmacion con contador */
+.fondo-modal-eliminar {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.tarjeta-modal-eliminar {
+  background-color: #ffffff;
+  border-radius: 10px;
+  max-width: 440px;
+  width: 100%;
+  padding: 24px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  text-align: center;
+}
+
+.titulo-modal-eliminar {
+  margin: 0 0 12px;
+  color: #c62828;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.contador-regresivo-eliminar {
+  font-size: 42px;
+  font-weight: 800;
+  color: #c62828;
+  margin: 8px 0 14px;
+}
+
+.descripcion-modal-eliminar {
+  margin: 0 0 22px;
+  color: #444444;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.acciones-modal-eliminar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
