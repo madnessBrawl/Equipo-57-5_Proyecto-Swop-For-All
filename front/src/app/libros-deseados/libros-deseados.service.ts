@@ -21,6 +21,13 @@ export class LibrosDeseadosService {
     });
   }
 
+  obtenerPorUsuario(usuarioSesion: string, usuarioObjetivo: string): Observable<LibroDeseado[]> {
+    return this.http.get<LibroDeseado[]>(
+      `${this.apiUrl}/usuario/${encodeURIComponent(usuarioObjetivo)}`,
+      { headers: this.crearHeaders(usuarioSesion) }
+    );
+  }
+
   agregar(
     usuario: string,
     libro: Pick<LibroDeseado, 'titulo' | 'autor' | 'anio'>

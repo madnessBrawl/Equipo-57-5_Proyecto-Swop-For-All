@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common'; // <--- Necesario para el @if
 import { Router, NavigationEnd, RouterLink } from '@angular/router'; // <--- ¡Importante RouterLink!
+import { NotificacionIntercambio, NotificacionService } from '../servicios/notificacion.service';
 
 @Component({
   selector: 'app-header',
@@ -11,8 +12,13 @@ import { Router, NavigationEnd, RouterLink } from '@angular/router'; // <--- ¡I
 })
 export class HeaderComponent implements OnInit {
   mostrarMenu: boolean = true;
+  notificaciones: NotificacionIntercambio[] = [];
+  mostrarNotificaciones: boolean = false;
 
-  constructor(private router: Router) {
+  constructor(
+    private router: Router,
+    private notificacionService: NotificacionService
+  ) {
     // Inicializar visibilidad inmediatamente con la URL actual
     this.actualizarVisibilidadMenu(this.router.url);
 
@@ -20,6 +26,7 @@ export class HeaderComponent implements OnInit {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.actualizarVisibilidadMenu(event.urlAfterRedirects || event.url);
+        this.cargarNotificaciones();
       }
     });
   }
@@ -27,6 +34,60 @@ export class HeaderComponent implements OnInit {
   ngOnInit(): void {
     // Al montarse de nuevo el componente, sincroniza la visibilidad de inmediato
     this.actualizarVisibilidadMenu(this.router.url);
+    this.cargarNotificaciones();
+  }
+
+  get cantidadSinLeer(): number {
+    return this.notificaciones.filter(n => !n.leida).length;
+  }
+
+  private obtenerUsuarioActual(): string {
+    try {
+      const sesion = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+      return String(sesion?.usuario || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  cargarNotificaciones(): void {
+    const usuario = this.obtenerUsuarioActual();
+    if (!usuario || !this.mostrarMenu) {
+      this.notificaciones = [];
+      return;
+    }
+    this.notificacionService.obtenerNotificaciones(usuario).subscribe({
+      next: lista => {
+        this.notificaciones = Array.isArray(lista) ? lista.filter(n => !n.leida) : [];
+      },
+      error: () => {
+        this.notificaciones = [];
+      }
+    });
+  }
+
+  toggleNotificaciones(): void {
+    this.mostrarNotificaciones = !this.mostrarNotificaciones;
+    if (this.mostrarNotificaciones) {
+      this.cargarNotificaciones();
+    }
+  }
+
+  abrirNotificacion(noti: NotificacionIntercambio): void {
+    const usuario = this.obtenerUsuarioActual();
+    this.notificaciones = this.notificaciones.filter(n => n.id !== noti.id);
+    if (usuario && !noti.leida) {
+      this.notificacionService.marcarComoLeida(usuario, noti.id).subscribe();
+    }
+    this.mostrarNotificaciones = false;
+    this.router.navigate(['/modificar-oferta']);
+  }
+
+  marcarTodasLeidas(): void {
+    const usuario = this.obtenerUsuarioActual();
+    if (!usuario) return;
+    this.notificaciones = [];
+    this.notificacionService.marcarTodasComoLeidas(usuario).subscribe();
   }
 
   private actualizarVisibilidadMenu(url: string): void {

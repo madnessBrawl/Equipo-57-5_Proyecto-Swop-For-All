@@ -18,6 +18,7 @@ const IntercambioPersistencia = require('./Persistencia/IntercambioPersistencia'
 const ControladorIntercambio = require('./controllers/intercambioController');
 const CalificacionPersistencia = require('./Persistencia/CalificacionPersistencia');
 const ListaDeseadosPersistencia = require('./Persistencia/ListaDeseadosPersistencia');
+const NotificacionPersistencia = require('./Persistencia/NotificacionPersistencia');
 const CifradoService          = require('./Service/CifradoService');
 
 const { Calificacion } = require('./models/Calificacion');
@@ -31,12 +32,14 @@ const invitacionComunidadPersistencia = new InvitacionComunidadPersistencia();
 const intercambioPersistencia = new IntercambioPersistencia();
 const calificacionPersistencia = new CalificacionPersistencia();
 const listaDeseadosPersistencia = new ListaDeseadosPersistencia();
+const notificacionPersistencia = new NotificacionPersistencia();
 const cifradoService          = new CifradoService();
 const controladorIntercambio  = new ControladorIntercambio(
   intercambioPersistencia,
   cifradoService,
   libroController,
-  libroController._libroService?._libroRepository
+  libroController._libroService?._libroRepository,
+  notificacionPersistencia
 );
 
 
@@ -63,7 +66,7 @@ function responderJSON(res, statusCode, data) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-usuario'
   });
   res.end(JSON.stringify(data));
@@ -74,7 +77,7 @@ const servidor = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-usuario'
     });
     return res.end();
@@ -136,6 +139,35 @@ const servidor = http.createServer(async (req, res) => {
       return responderJSON(res, 200, libros);
     }
 
+    if (metodo === 'GET' && ruta === '/api/notificaciones') {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para consultar sus notificaciones.' });
+      }
+      return responderJSON(res, 200, notificacionPersistencia.buscarPorUsuario(usuarioSesion));
+    }
+
+    if (metodo === 'PATCH' && ruta === '/api/notificaciones/leer-todas') {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para actualizar sus notificaciones.' });
+      }
+      const actualizadas = notificacionPersistencia.marcarTodasLeidas(usuarioSesion);
+      return responderJSON(res, 200, { actualizadas });
+    }
+
+    if (metodo === 'PATCH' && ruta.startsWith('/api/notificaciones/') && ruta.endsWith('/leer')) {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para actualizar sus notificaciones.' });
+      }
+      const idNoti = decodeURIComponent(
+        ruta.replace('/api/notificaciones/', '').replace(/\/leer$/, '')
+      );
+      const actualizada = notificacionPersistencia.marcarLeida(idNoti, usuarioSesion);
+      if (!actualizada) {
+        return responderJSON(res, 404, { error: 'Notificación no encontrada.' });
+      }
+      return responderJSON(res, 200, actualizada);
+    }
+
     // Rutas de la lista personal de libros deseados
     if (ruta === '/api/libros-deseados') {
       if (!usuarioSesion || !usuarioSesion.trim()) {
@@ -151,6 +183,17 @@ const servidor = http.createServer(async (req, res) => {
         const libro = listaDeseadosPersistencia.agregar(usuarioSesion, body);
         return responderJSON(res, 201, libro);
       }
+    }
+
+    if (metodo === 'GET' && ruta.startsWith('/api/libros-deseados/usuario/')) {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para consultar listas de libros deseados.' });
+      }
+      const usuarioObjetivo = decodeURIComponent(ruta.replace('/api/libros-deseados/usuario/', '')).trim();
+      if (!usuarioObjetivo) {
+        return responderJSON(res, 400, { error: 'Debe indicar el usuario a consultar.' });
+      }
+      return responderJSON(res, 200, listaDeseadosPersistencia.buscarPorUsuario(usuarioObjetivo));
     }
 
     if (metodo === 'DELETE' && ruta.startsWith('/api/libros-deseados/')) {

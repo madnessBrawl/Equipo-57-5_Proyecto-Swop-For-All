@@ -71,4 +71,45 @@
       }
     </section>
   }
+
+  <section class="consulta-otro-usuario" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #ddd;">
+    <h3>Consultar libros deseados de otro lector</h3>
+    <form class="formulario" (ngSubmit)="consultarOtroUsuario()" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+      <label style="flex: 1; min-width: 220px;">
+        Nombre de usuario
+        <input
+          name="usuarioBuscado"
+          [(ngModel)]="usuarioBuscado"
+          placeholder="Ej. carlos_lector"
+          maxlength="100">
+      </label>
+      <button class="boton-principal" type="submit" [disabled]="cargandoOtroUsuario">
+        {{ cargandoOtroUsuario ? 'Buscando…' : 'Consultar lista' }}
+      </button>
+    </form>
+
+    @if (errorOtroUsuario) {
+      <p class="mensaje error" role="alert">{{ errorOtroUsuario }}</p>
+    }
+
+    @if (cargandoOtroUsuario) {
+      <p class="estado">Consultando lista de {{ usuarioConsultado }}…</p>
+    } @else if (usuarioConsultado && librosOtroUsuario.length === 0 && !errorOtroUsuario) {
+      <section class="vacio">
+        <p><strong>{{ usuarioConsultado }}</strong> no tiene libros deseados registrados.</p>
+      </section>
+    } @else if (librosOtroUsuario.length > 0) {
+      <section class="lista-libros" aria-label="Lista de libros deseados del usuario consultado">
+        @for (libro of librosOtroUsuario; track libro.id) {
+          <article class="libro">
+            <div class="detalle">
+              <h3>{{ libro.titulo }}</h3>
+              <p><strong>Autor:</strong> {{ libro.autor || 'No especificado' }}</p>
+              <p><strong>Año:</strong> {{ libro.anio ?? 'No especificado' }}</p>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </section>
 </main>

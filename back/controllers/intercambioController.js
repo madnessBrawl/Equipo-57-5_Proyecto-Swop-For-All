@@ -11,7 +11,7 @@ const IntercambioPersistencia = require('../Persistencia/IntercambioPersistencia
 const CifradoService = require('../Service/CifradoService');
 
 class ControladorIntercambio {
-  constructor(baseDeDatos = null, cifradoService = new CifradoService(), libroController = null, libroRepository = null) {
+  constructor(baseDeDatos = null, cifradoService = new CifradoService(), libroController = null, libroRepository = null, notificacionPersistencia = null) {
     if (baseDeDatos instanceof Map) {
       this._ofertasDB = baseDeDatos;
       this._persistencia = null;
@@ -26,6 +26,7 @@ class ControladorIntercambio {
     this._cifradoService = cifradoService;
     this._libroController = libroController;
     this._libroRepository = libroRepository;
+    this._notificacionPersistencia = notificacionPersistencia;
   }
 
   // Getters para inspección
@@ -108,6 +109,13 @@ class ControladorIntercambio {
       }
     }
 
+    this._notificarOtroParticipante(
+      guardada,
+      usuarioSesion,
+      'nueva_oferta',
+      `${usuarioSesion} te ha enviado una nueva oferta de intercambio.`
+    );
+
     return guardada;
   }
 
@@ -171,7 +179,14 @@ class ControladorIntercambio {
     oferta.estado = 'Modificada';
     oferta._fechaModificacion = new Date().toISOString();
 
-    return this._guardar(oferta);
+    const guardada = this._guardar(oferta);
+    this._notificarOtroParticipante(
+      guardada,
+      usuarioSesion,
+      'oferta_modificada',
+      `${usuarioSesion} modificó los libros de la oferta de intercambio.`
+    );
+    return guardada;
   }
 
   /*
@@ -192,6 +207,12 @@ class ControladorIntercambio {
     const mensajeNuevo = oferta.agregarMensaje({ remitente: usuarioSesion, texto });
 
     this._guardar(oferta);
+    this._notificarOtroParticipante(
+      oferta,
+      usuarioSesion,
+      'mensaje_chat',
+      `Nuevo mensaje de ${usuarioSesion} en una oferta de intercambio.`
+    );
 
     return {
       mensaje: 'Mensaje enviado exitosamente',
@@ -303,7 +324,23 @@ class ControladorIntercambio {
       }
       oferta._fechaModificacion = new Date().toISOString();
     }
-    return this._guardar(oferta);
+    const guardada = this._guardar(oferta);
+    if (oferta.estado === 'Finalizado') {
+      this._notificarOtroParticipante(
+        guardada,
+        usuarioSesion,
+        'finalizado',
+        `¡El intercambio con ${usuarioSesion} ha sido confirmado y finalizado!`
+      );
+    } else {
+      this._notificarOtroParticipante(
+        guardada,
+        usuarioSesion,
+        'confirmacion',
+        `${usuarioSesion} ha confirmado el intercambio.`
+      );
+    }
+    return guardada;
   }
 
   /*
@@ -340,6 +377,13 @@ class ControladorIntercambio {
         } catch {}
       }
     }
+
+    this._notificarOtroParticipante(
+      guardada,
+      usuarioSesion,
+      'cancelada',
+      `${usuarioSesion} canceló la oferta de intercambio.`
+    );
 
     return guardada;
   }
@@ -420,6 +464,25 @@ class ControladorIntercambio {
 
   _hidratar(oferta) {
     return new OfertaIntercambio(oferta);
+  }
+
+  _notificarOtroParticipante(oferta, usuarioOrigen, tipo, mensaje) {
+    if (!this._notificacionPersistencia || typeof this._notificacionPersistencia.crear !== 'function') {
+      return;
+    }
+    const origen = String(usuarioOrigen || '').trim().toLowerCase();
+    const emisor = String(oferta?.usuarioEmisor || '').trim();
+    const receptor = String(oferta?.usuarioReceptor || '').trim();
+    const usuarioDestino = emisor.toLowerCase() === origen ? receptor : emisor;
+    if (!usuarioDestino || usuarioDestino.toLowerCase() === origen) {
+      return;
+    }
+    this._notificacionPersistencia.crear({
+      usuarioDestino,
+      tipo,
+      mensaje,
+      idIntercambio: oferta?.idIntercambio || oferta?.id || null
+    });
   }
 
   _esParticipante(oferta, usuarioSesion) {

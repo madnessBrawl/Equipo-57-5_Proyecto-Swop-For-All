@@ -55,5 +55,61 @@
       "Fallin2"
     ],
     "ocultoPara": []
+  },
+  {
+    "id": "INT-mxnvue3s-4sfi0e",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "usuarioEmisor": "miguel",
+    "usuarioReceptor": "a",
+    "librosOfrecidos": [
+      {
+        "id": "lib_mxnuoi7f_wb7w0",
+        "titulo": "aaaaaaaa",
+        "autor": "aaaaaaaaa",
+        "disponible": true,
+        "portadaUrl": "",
+        "descripcion": "aaaaaaaaaa",
+        "isbn": "1234567898765",
+        "categoria": "horror"
+      }
+    ],
+    "librosSolicitados": [
+      {
+        "id": "lib_mxnvdc1c_zft5z",
+        "titulo": "bbbbbbbbbbbbbbbb",
+        "autor": "bbbbbbbbbbbbbb",
+        "disponible": true,
+        "portadaUrl": "",
+        "descripcion": "bbbbbbbbbbbbbbbbbb",
+        "isbn": "4765292035782",
+        "categoria": "fantasia"
+      }
+    ],
+    "estado": "Finalizado",
+    "mensajes": [
+      {
+        "id": "msg_mxnvv7xy_ilqb",
+        "remitente": "miguel",
+        "texto": "aaaaaaa",
+        "hora": "19:07",
+        "fecha": "2026-12-14T23:07:53.980Z"
+      },
+      {
+        "id": "msg_mxnvvnrj_14tm",
+        "remitente": "a",
+        "texto": "aaaaaaaaaaaaaaaaa",
+        "hora": "19:08",
+        "fecha": "2026-12-14T23:08:14.479Z"
+      }
+    ],
+    "fechaCreacion": "2026-12-14T23:07:15.307Z",
+    "fechaModificacion": "2026-12-14T23:08:43.624Z",
+    "confirmaciones": [
+      "miguel",
+      "a"
+    ],
+    "ocultoPara": [
+      "miguel"
+    ]
   }
 ]

@@ -1,0 +1,119 @@
+[
+  {
+    "id": "noti_mxnvds9t_jk73it",
+    "usuarioDestino": "fallin2",
+    "tipo": "oferta_modificada",
+    "mensaje": "miguel modificó los libros de la oferta de intercambio.",
+    "idIntercambio": "INT-mxnupg73-fbvzew",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T22:54:20.513Z"
+  },
+  {
+    "id": "noti_mxnvdu34_48u240",
+    "usuarioDestino": "fallin2",
+    "tipo": "cancelada",
+    "mensaje": "miguel canceló la oferta de intercambio.",
+    "idIntercambio": "INT-mxnupg73-fbvzew",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T22:54:22.864Z"
+  },
+  {
+    "id": "noti_mxnve141_9krti5",
+    "usuarioDestino": "a",
+    "tipo": "nueva_oferta",
+    "mensaje": "miguel te ha enviado una nueva oferta de intercambio.",
+    "idIntercambio": "INT-mxnve13v-l8dsj5",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T22:54:31.969Z"
+  },
+  {
+    "id": "noti_mxnvenfd_8asd8i",
+    "usuarioDestino": "miguel",
+    "tipo": "oferta_modificada",
+    "mensaje": "a modificó los libros de la oferta de intercambio.",
+    "idIntercambio": "INT-mxnve13v-l8dsj5",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T22:55:00.889Z"
+  },
+  {
+    "id": "noti_mxnvf2xd_qul2wu",
+    "usuarioDestino": "a",
+    "tipo": "mensaje_chat",
+    "mensaje": "Nuevo mensaje de miguel en una oferta de intercambio.",
+    "idIntercambio": "INT-mxnve13v-l8dsj5",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T22:55:20.977Z"
+  },
+  {
+    "id": "noti_mxnvfjdc_8pphag",
+    "usuarioDestino": "miguel",
+    "tipo": "mensaje_chat",
+    "mensaje": "Nuevo mensaje de a en una oferta de intercambio.",
+    "idIntercambio": "INT-mxnve13v-l8dsj5",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T22:55:42.288Z"
+  },
+  {
+    "id": "noti_mxnvg5qw_biwfoy",
+    "usuarioDestino": "miguel",
+    "tipo": "cancelada",
+    "mensaje": "a canceló la oferta de intercambio.",
+    "idIntercambio": "INT-mxnve13v-l8dsj5",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T22:56:11.288Z"
+  },
+  {
+    "id": "noti_mxnvue41_yhbzj3",
+    "usuarioDestino": "a",
+    "tipo": "nueva_oferta",
+    "mensaje": "miguel te ha enviado una nueva oferta de intercambio.",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T23:07:15.313Z"
+  },
+  {
+    "id": "noti_mxnvuxjk_x8q1z8",
+    "usuarioDestino": "miguel",
+    "tipo": "oferta_modificada",
+    "mensaje": "a modificó los libros de la oferta de intercambio.",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": true,
+    "fechaCreacion": "2026-12-14T23:07:40.496Z"
+  },
+  {
+    "id": "noti_mxnvv7y6_b8dbxo",
+    "usuarioDestino": "a",
+    "tipo": "mensaje_chat",
+    "mensaje": "Nuevo mensaje de miguel en una oferta de intercambio.",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T23:07:53.982Z"
+  },
+  {
+    "id": "noti_mxnvvnrm_aj1tcr",
+    "usuarioDestino": "miguel",
+    "tipo": "mensaje_chat",
+    "mensaje": "Nuevo mensaje de a en una oferta de intercambio.",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T23:08:14.482Z"
+  },
+  {
+    "id": "noti_mxnvvyus_iqpaw2",
+    "usuarioDestino": "a",
+    "tipo": "confirmacion",
+    "mensaje": "miguel ha confirmado el intercambio.",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T23:08:28.852Z"
+  },
+  {
+    "id": "noti_mxnvwa96_w8en2w",
+    "usuarioDestino": "miguel",
+    "tipo": "finalizado",
+    "mensaje": "¡El intercambio con a ha sido confirmado y finalizado!",
+    "idIntercambio": "INT-mxnvue3s-4sfi0e",
+    "leida": false,
+    "fechaCreacion": "2026-12-14T23:08:43.626Z"
+  }
+]

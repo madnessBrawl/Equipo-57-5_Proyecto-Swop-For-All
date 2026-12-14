@@ -31,5 +31,27 @@
     "correo": "yes@gmail.com",
     "reputacion": 5,
     "id": "reg_mx4338u0_e4v4e"
+  },
+  {
+    "usuario": "miguel",
+    "nombres": "miguel",
+    "apellidos": "a",
+    "clave": "51c029a495774431b7fd15dc23da544b.7ba8059f92b0b41f823ecb1c5214a9f846172ebd7cca43a27b337bd9eda1de66",
+    "generosFavoritos": "Ciencia-ficcion, Fantasia, Misterio",
+    "genero": "Hombre",
+    "correo": "aaaaaa@gmail.com",
+    "reputacion": 5,
+    "id": "reg_mxnunfxu_a8492"
+  },
+  {
+    "usuario": "a",
+    "nombres": "a",
+    "apellidos": "a",
+    "clave": "0151d0f283b9b6b0f463203ae7326919.45cbc599ae65b44c7326344289043dcca9933ae9ede99c97908fe81e47ee8b1a",
+    "generosFavoritos": "Terror",
+    "genero": "Hombre",
+    "correo": "a@gmail.com",
+    "reputacion": 5,
+    "id": "reg_mxnvck2m_byqre"
   }
 ]

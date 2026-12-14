@@ -8,6 +8,49 @@
   @if (mostrarMenu) {
     <nav id="navegacion-principal" class="contenedor-derecho">
 
+      <div class="contenedor-tooltip" style="position: relative; display: inline-block;">
+        <button id="btn-notificaciones" class="boton-icono" (click)="toggleNotificaciones()" style="position: relative;">
+          <svg class="icono-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" stroke="#000" fill="none"/>
+            <path d="M12 6a4 4 0 0 0-4 4v3l-1.5 2h11L16 13v-3a4 4 0 0 0-4-4z" stroke="#000" fill="none"/>
+            <path d="M10.5 17a1.5 1.5 0 0 0 3 0" stroke="#000" fill="none"/>
+          </svg>
+          <span class="texto-icono">Notificaciones{{ cantidadSinLeer > 0 ? ' (' + cantidadSinLeer + ')' : '' }}</span>
+        </button>
+        @if (!mostrarNotificaciones) {
+          <span class="tooltip-texto">Notificaciones de intercambio</span>
+        }
+
+        @if (mostrarNotificaciones) {
+          <div class="dropdown-menu" style="left: 0; right: auto; min-width: 280px; max-width: 90vw; max-height: 320px; overflow-y: auto; z-index: 1000;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid #eee;">
+              <strong style="font-size: 0.85rem; color: #333;">Notificaciones</strong>
+              @if (cantidadSinLeer > 0) {
+                <button type="button" (click)="$event.stopPropagation(); marcarTodasLeidas()" style="background: none; border: none; color: #e67e22; cursor: pointer; font-size: 0.78rem;">
+                  Marcar leídas
+                </button>
+              }
+            </div>
+            @if (notificaciones.length === 0) {
+              <p style="padding: 10px; margin: 0; font-size: 0.85rem; color: #666;">No tienes notificaciones.</p>
+            } @else {
+              @for (noti of notificaciones; track noti.id) {
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  (click)="abrirNotificacion(noti)"
+                  [style.fontWeight]="noti.leida ? 'normal' : 'bold'"
+                  [style.backgroundColor]="noti.leida ? 'transparent' : '#fff7ed'"
+                  style="text-align: left; white-space: normal; border-bottom: 1px solid #f2f2f2;">
+                  <div>{{ noti.mensaje }}</div>
+                  <small style="color: #888; font-weight: normal;">{{ noti.fechaCreacion | date:'short' }}</small>
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+
       <div class="contenedor-tooltip">
         <button id="btn-deseados" class="boton-icono" routerLink="/libros-deseados">
           <img src="/imagenes/lista-libros-deseados-logo.png" alt="Deseados" class="icono-nav">

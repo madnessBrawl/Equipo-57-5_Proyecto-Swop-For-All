@@ -66,5 +66,39 @@
     "disponible": true,
     "propietario": "Diego",
     "fechaRegistro": "2026-12-13T00:16:29.509Z"
+  },
+  {
+    "id": "lib_mxnuoi7f_wb7w0",
+    "titulo": "aaaaaaaa",
+    "autores": [
+      "aaaaaaaaa"
+    ],
+    "autoresTexto": "aaaaaaaaa",
+    "descripcion": "aaaaaaaaaa",
+    "portadaUrl": "",
+    "isbn": "1234567898765",
+    "categorias": [
+      "horror"
+    ],
+    "disponible": true,
+    "propietario": "a",
+    "fechaRegistro": "2026-12-14T22:34:41.067Z"
+  },
+  {
+    "id": "lib_mxnvdc1c_zft5z",
+    "titulo": "bbbbbbbbbbbbbbbb",
+    "autores": [
+      "bbbbbbbbbbbbbb"
+    ],
+    "autoresTexto": "bbbbbbbbbbbbbb",
+    "descripcion": "bbbbbbbbbbbbbbbbbb",
+    "portadaUrl": "",
+    "isbn": "4765292035782",
+    "categorias": [
+      "fantasia"
+    ],
+    "disponible": true,
+    "propietario": "miguel",
+    "fechaRegistro": "2026-12-14T22:53:59.472Z"
   }
 ]

@@ -26,6 +26,11 @@ export class LibrosDeseadosComponent implements OnInit {
   mensajeError = '';
   mensajeExito = '';
   idEliminando: string | null = null;
+  usuarioBuscado = '';
+  usuarioConsultado = '';
+  librosOtroUsuario: LibroDeseado[] = [];
+  cargandoOtroUsuario = false;
+  errorOtroUsuario = '';
 
   constructor(
     private readonly router: Router,
@@ -67,6 +72,33 @@ export class LibrosDeseadosComponent implements OnInit {
         this.libros = libros;
       },
       error: error => this.mensajeError = this.mensajeErrorDe(error, 'No se pudo cargar tu lista de libros deseados.')
+    });
+  }
+
+  consultarOtroUsuario(): void {
+    const usuario = this.usuarioActual;
+    const objetivo = this.usuarioBuscado.trim();
+    this.errorOtroUsuario = '';
+    if (!usuario) return;
+    if (!objetivo) {
+      this.errorOtroUsuario = 'Ingresa el nombre de usuario que deseas consultar.';
+      return;
+    }
+    this.cargandoOtroUsuario = true;
+    this.usuarioConsultado = objetivo;
+    this.librosDeseadosService.obtenerPorUsuario(usuario, objetivo).pipe(
+      finalize(() => {
+        this.cargandoOtroUsuario = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: libros => {
+        this.librosOtroUsuario = Array.isArray(libros) ? libros : [];
+      },
+      error: error => {
+        this.librosOtroUsuario = [];
+        this.errorOtroUsuario = this.mensajeErrorDe(error, 'No se pudo consultar la lista de ese usuario.');
+      }
     });
   }
 
