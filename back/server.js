@@ -19,6 +19,7 @@ const ControladorIntercambio = require('./controllers/intercambioController');
 const CalificacionPersistencia = require('./Persistencia/CalificacionPersistencia');
 const ListaDeseadosPersistencia = require('./Persistencia/ListaDeseadosPersistencia');
 const NotificacionPersistencia = require('./Persistencia/NotificacionPersistencia');
+const MatchIntercambioService = require('./Service/MatchIntercambioService');
 const CifradoService          = require('./Service/CifradoService');
 
 const { Calificacion } = require('./models/Calificacion');
@@ -41,6 +42,12 @@ const controladorIntercambio  = new ControladorIntercambio(
   libroController._libroService?._libroRepository,
   notificacionPersistencia
 );
+const matchIntercambioService = new MatchIntercambioService({
+  libroRepository: libroController.libroRepository,
+  listaDeseadosPersistencia,
+  notificacionPersistencia,
+  controladorIntercambio
+});
 
 
 const PUERTO = process.env.PORT || 3000;
@@ -102,6 +109,7 @@ const servidor = http.createServer(async (req, res) => {
       const body = await parsearBodyJSON(req);
       const usuario = usuarioSesion || body.usuarioSesion || body.propietario;
       const respuesta = libroController.agregarLibroAInventario(body, usuario);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 201, respuesta);
     }
 
@@ -113,6 +121,7 @@ const servidor = http.createServer(async (req, res) => {
       const idLibro = decodeURIComponent(rutaLibro[1]);
       const body = await parsearBodyJSON(req);
       const respuesta = libroController.actualizarLibro(idLibro, body, usuarioSesion);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, respuesta);
     }
 
@@ -122,6 +131,7 @@ const servidor = http.createServer(async (req, res) => {
       }
       const idLibro = decodeURIComponent(rutaLibro[1]);
       const respuesta = libroController.eliminarLibro(idLibro, usuarioSesion);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, respuesta);
     }
 
@@ -143,7 +153,35 @@ const servidor = http.createServer(async (req, res) => {
       if (!usuarioSesion || !usuarioSesion.trim()) {
         return responderJSON(res, 401, { error: 'Debe iniciar sesión para consultar sus notificaciones.' });
       }
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, notificacionPersistencia.buscarPorUsuario(usuarioSesion));
+    }
+
+    const rutaNotificacion = ruta.match(/^\/api\/notificaciones\/([^/]+)$/);
+    if (metodo === 'DELETE' && rutaNotificacion) {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para eliminar notificaciones.' });
+      }
+      const notificacion = notificacionPersistencia.eliminarNotificacion(
+        decodeURIComponent(rutaNotificacion[1]),
+        usuarioSesion
+      );
+      if (!notificacion) {
+        return responderJSON(res, 404, { error: 'Notificación no encontrada.' });
+      }
+      return responderJSON(res, 200, { mensaje: 'Notificación eliminada.' });
+    }
+
+    const rutaAceptarMatch = ruta.match(/^\/api\/notificaciones\/([^/]+)\/aceptar-match$/);
+    if (metodo === 'POST' && rutaAceptarMatch) {
+      if (!usuarioSesion || !usuarioSesion.trim()) {
+        return responderJSON(res, 401, { error: 'Debe iniciar sesión para aceptar un match.' });
+      }
+      const resultado = matchIntercambioService.aceptarMatch(
+        decodeURIComponent(rutaAceptarMatch[1]),
+        usuarioSesion
+      );
+      return responderJSON(res, 201, resultado);
     }
 
     if (metodo === 'PATCH' && ruta === '/api/notificaciones/leer-todas') {
@@ -181,6 +219,7 @@ const servidor = http.createServer(async (req, res) => {
       if (metodo === 'POST') {
         const body = await parsearBodyJSON(req);
         const libro = listaDeseadosPersistencia.agregar(usuarioSesion, body);
+        matchIntercambioService.sincronizarMatches();
         return responderJSON(res, 201, libro);
       }
     }
@@ -205,6 +244,7 @@ const servidor = http.createServer(async (req, res) => {
       if (!eliminado) {
         return responderJSON(res, 404, { error: 'El libro deseado no existe en su lista.' });
       }
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, { mensaje: 'Libro eliminado de la lista de deseados.' });
     }
 
@@ -653,6 +693,7 @@ const servidor = http.createServer(async (req, res) => {
       }
       const idIntercambio = decodeURIComponent(ruta.slice('/api/intercambios/'.length, -'/confirmar'.length));
       const oferta = controladorIntercambio.confirmarOferta(idIntercambio, usuarioSesion);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, { oferta });
     }
 
@@ -663,6 +704,7 @@ const servidor = http.createServer(async (req, res) => {
       }
       const idIntercambio = decodeURIComponent(ruta.slice('/api/intercambios/'.length, -'/cancelar'.length));
       const oferta = controladorIntercambio.cancelarOferta(idIntercambio, usuarioSesion);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, { oferta });
     }
 
@@ -703,6 +745,7 @@ const servidor = http.createServer(async (req, res) => {
         librosSolicitados: body.librosSolicitados || (body.libroSolicitado ? [body.libroSolicitado] : []),
         mensajeInicial: body.mensajeInicial || ''
       }, emisor);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 201, { mensaje: 'Oferta registrada con éxito', oferta: guardado });
     }
 
@@ -717,6 +760,7 @@ const servidor = http.createServer(async (req, res) => {
       }
       const body = await parsearBodyJSON(req);
       const oferta = controladorIntercambio.modificarOferta(idIntercambio, body, usuarioSesion);
+      matchIntercambioService.sincronizarMatches();
       return responderJSON(res, 200, { mensaje: 'Oferta modificada con éxito', oferta });
     }
 

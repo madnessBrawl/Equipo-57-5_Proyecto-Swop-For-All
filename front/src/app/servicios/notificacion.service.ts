@@ -8,8 +8,23 @@ export interface NotificacionIntercambio {
   tipo: string;
   mensaje: string;
   idIntercambio: string | null;
+  idMatch?: string;
+  datos?: {
+    usuarioA: string;
+    usuarioB: string;
+    librosUsuarioA: Array<{ id: string; titulo: string }>;
+    librosUsuarioB: Array<{ id: string; titulo: string }>;
+  };
   leida: boolean;
   fechaCreacion: string;
+}
+
+export interface RespuestaAceptarMatch {
+  mensaje: string;
+  oferta: {
+    id?: string;
+    idIntercambio?: string;
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -32,9 +47,24 @@ export class NotificacionService {
     );
   }
 
+  eliminarNotificacion(usuario: string, id: string): Observable<{ mensaje: string }> {
+    return this.http.delete<{ mensaje: string }>(
+      `${this.apiUrl}/${encodeURIComponent(id)}`,
+      { headers: this.crearHeaders(usuario) }
+    );
+  }
+
   marcarTodasComoLeidas(usuario: string): Observable<{ actualizadas: number }> {
     return this.http.patch<{ actualizadas: number }>(
       `${this.apiUrl}/leer-todas`,
+      {},
+      { headers: this.crearHeaders(usuario) }
+    );
+  }
+
+  aceptarMatch(usuario: string, idNotificacion: string): Observable<RespuestaAceptarMatch> {
+    return this.http.post<RespuestaAceptarMatch>(
+      `${this.apiUrl}/${encodeURIComponent(idNotificacion)}/aceptar-match`,
       {},
       { headers: this.crearHeaders(usuario) }
     );

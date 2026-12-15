@@ -54,6 +54,8 @@ export class PerfilUsuarioComponent implements OnInit {
 
   // Mensaje de error/validacion visible en la interfaz
   mensajeError: string = '';
+  registroIntentado = false;
+  campoServidorInvalido: 'usuario' | null = null;
 
   private readonly apiUrlUsuarios = 'http://localhost:3000/api/usuarios';
 
@@ -89,10 +91,59 @@ export class PerfilUsuarioComponent implements OnInit {
   cambiarModo(modo: 'login' | 'registro'): void {
     this.modoActivo = modo;
     this.mensajeError = '';
+    this.registroIntentado = false;
+    this.campoServidorInvalido = null;
+  }
+
+  get usuarioRegistroInvalido(): boolean {
+    const usuario = this.datosRegistro.usuario.trim();
+    return this.registroIntentado && (
+      !usuario ||
+      this.usuariosBD.some(lector => lector.usuario.toLowerCase() === usuario.toLowerCase())
+    ) || this.campoServidorInvalido === 'usuario';
+  }
+
+  get nombreRegistroInvalido(): boolean {
+    return this.registroIntentado && !this.datosRegistro.nombre.trim();
+  }
+
+  get apellidoRegistroInvalido(): boolean {
+    return this.registroIntentado && !this.datosRegistro.apellido.trim();
+  }
+
+  get correoRegistroInvalido(): boolean {
+    const correo = this.datosRegistro.correo;
+    return this.registroIntentado && (
+      !correo || !(correo.endsWith('@gmail.com') || correo.endsWith('@gmail.com.ve'))
+    );
+  }
+
+  get claveRegistroInvalida(): boolean {
+    const clave = this.datosRegistro.clave;
+    return this.registroIntentado && (
+      !clave.trim() ||
+      clave.length < 6 ||
+      !/[a-zA-Z]/.test(clave) ||
+      !/[0-9]/.test(clave)
+    );
+  }
+
+  get generoRegistroInvalido(): boolean {
+    return this.registroIntentado && !this.datosRegistro.genero;
+  }
+
+  get generosFavoritosInvalidos(): boolean {
+    return this.registroIntentado && this.generosSeleccionados.length === 0;
+  }
+
+  limpiarMensajeError(): void {
+    this.mensajeError = '';
+    this.campoServidorInvalido = null;
   }
 
   // Togglea un genero en la lista de seleccionados (maximo 3)
   toggleGenero(genero: string): void {
+    this.limpiarMensajeError();
     const idx = this.generosSeleccionados.indexOf(genero);
     if (idx >= 0) {
       // Ya estaba seleccionado → deseleccionar
@@ -156,6 +207,8 @@ export class PerfilUsuarioComponent implements OnInit {
   procesarRegistroNuevo(): void {
     const f = this.datosRegistro;
     this.mensajeError = '';
+    this.registroIntentado = true;
+    this.campoServidorInvalido = null;
 
     // ===== VALIDACIONES EN ORDEN =====
 
@@ -257,6 +310,9 @@ export class PerfilUsuarioComponent implements OnInit {
             this.mensajeError = typeof err.error?.error === 'string'
               ? err.error.error
               : 'No se pudo completar el registro. Inténtalo nuevamente.';
+            if (this.mensajeError.toLowerCase().includes('usuario')) {
+              this.campoServidorInvalido = 'usuario';
+            }
             return;
           }
           this.usuariosBD.push(lectorRegistrado);
@@ -272,11 +328,14 @@ export class PerfilUsuarioComponent implements OnInit {
     alert('Cuenta registrada con exito. Ahora puedes iniciar sesion.');
     this.limpiarCampos();
     this.modoActivo = 'login';
+    this.router.navigate(['/']);
   }
 
   private limpiarCampos(): void {
     this.datosRegistro = { usuario: '', nombre: '', apellido: '', clave: '', genero: '', correo: '' };
     this.generosSeleccionados = [];
     this.mensajeError = '';
+    this.registroIntentado = false;
+    this.campoServidorInvalido = null;
   }
 }

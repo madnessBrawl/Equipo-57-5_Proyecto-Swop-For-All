@@ -1,0 +1,23 @@
+<nav class="navegacion-comunidad" aria-label="Secciones de comunidad">
+  <a
+    routerLink="/ver-comunidades"
+    routerLinkActive="activa"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page">
+    Ver comunidades
+  </a>
+  <a
+    routerLink="/mi-comunidad"
+    routerLinkActive="activa"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page">
+    Mi comunidad
+  </a>
+  <button
+    type="button"
+    [class.activa]="crearComunidadActiva"
+    [attr.aria-current]="crearComunidadActiva ? 'page' : null"
+    (click)="navegarACrearComunidad()">
+    Crear comunidad
+  </button>
+</nav>

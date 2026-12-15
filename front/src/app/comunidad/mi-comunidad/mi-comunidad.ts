@@ -2,11 +2,12 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Comunidad, ComunidadService } from '../../servicios/comunidad.service';
+import { CommunityNavigationComponent } from '../community-navigation.component';
 
 @Component({
   selector: 'app-mi-comunidad',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CommunityNavigationComponent],
   templateUrl: './mi-comunidad.html',
   styleUrls: ['./mi-comunidad.css']
 })

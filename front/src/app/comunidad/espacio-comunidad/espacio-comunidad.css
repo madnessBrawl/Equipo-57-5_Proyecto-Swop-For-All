@@ -13,9 +13,30 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 10px 30px;
-  height: 80px;
+  min-height: 80px;
   box-sizing: border-box;
+}
+
+.header-derecho {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .header-comunidad {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  .navegacion-seccion-comunidad {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .header-derecho {
+    order: 2;
+  }
 }
 
 .header-izquierdo {

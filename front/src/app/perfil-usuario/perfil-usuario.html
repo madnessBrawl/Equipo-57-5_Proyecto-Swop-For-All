@@ -42,32 +42,67 @@
 
       <div class="grupo-entrada">
         <label>NOMBRE DE USUARIO</label>
-        <input type="text" name="usuarioReg" [(ngModel)]="datosRegistro.usuario" placeholder="Ej: gabriel_lector">
+        <input
+          type="text"
+          name="usuarioReg"
+          [(ngModel)]="datosRegistro.usuario"
+          (ngModelChange)="limpiarMensajeError()"
+          [class.campo-invalido]="usuarioRegistroInvalido"
+          [attr.aria-invalid]="usuarioRegistroInvalido"
+          placeholder="Ej: gabriel_lector">
       </div>
       <div class="grupo-entrada">
         <label>NOMBRE</label>
-        <input type="text" name="nombreReg" [(ngModel)]="datosRegistro.nombre" placeholder="Ej: Gabriel">
+        <input
+          type="text"
+          name="nombreReg"
+          [(ngModel)]="datosRegistro.nombre"
+          (ngModelChange)="limpiarMensajeError()"
+          [class.campo-invalido]="nombreRegistroInvalido"
+          [attr.aria-invalid]="nombreRegistroInvalido"
+          placeholder="Ej: Gabriel">
       </div>
       <div class="grupo-entrada">
         <label>APELLIDO</label>
-        <input type="text" name="apellidoReg" [(ngModel)]="datosRegistro.apellido" placeholder="Ej: Alfonso">
+        <input
+          type="text"
+          name="apellidoReg"
+          [(ngModel)]="datosRegistro.apellido"
+          (ngModelChange)="limpiarMensajeError()"
+          [class.campo-invalido]="apellidoRegistroInvalido"
+          [attr.aria-invalid]="apellidoRegistroInvalido"
+          placeholder="Ej: Alfonso">
       </div>
       <div class="grupo-entrada">
         <label>CORREO ELECTR&Oacute;NICO</label>
-        <input type="text" name="correoReg" [(ngModel)]="datosRegistro.correo" placeholder="tu@gmail.com">
+        <input
+          type="text"
+          name="correoReg"
+          [(ngModel)]="datosRegistro.correo"
+          (ngModelChange)="limpiarMensajeError()"
+          [class.campo-invalido]="correoRegistroInvalido"
+          [attr.aria-invalid]="correoRegistroInvalido"
+          placeholder="tu@gmail.com">
       </div>
       <div class="grupo-entrada">
         <label>CONTRASE&Ntilde;A</label>
-        <input type="password" name="claveReg" [(ngModel)]="datosRegistro.clave" placeholder="M&iacute;nimo 6 caracteres con letras y n&uacute;meros">
+        <input
+          type="password"
+          name="claveReg"
+          [(ngModel)]="datosRegistro.clave"
+          (ngModelChange)="limpiarMensajeError()"
+          [class.campo-invalido]="claveRegistroInvalida"
+          [attr.aria-invalid]="claveRegistroInvalida"
+          placeholder="M&iacute;nimo 6 caracteres con letras y n&uacute;meros">
       </div>
       <div class="grupo-entrada">
         <label>G&Eacute;NERO</label>
-        <div class="radio-grupo">
+        <div class="radio-grupo" [class.campo-invalido]="generoRegistroInvalido" [attr.aria-invalid]="generoRegistroInvalido">
           <label class="radio-label">
-            <input type="radio" name="generoReg" value="Hombre" [(ngModel)]="datosRegistro.genero"> Hombre
+            <input type="radio" name="generoReg" value="Hombre" [(ngModel)]="datosRegistro.genero" (ngModelChange)="limpiarMensajeError()"> Hombre
           </label>
           <label class="radio-label">
-            <input type="radio" name="generoReg" value="Mujer" [(ngModel)]="datosRegistro.genero"> Mujer
+            <input type="radio" name="generoReg" value="Mujer" [(ngModel)]="datosRegistro.genero" (ngModelChange)="limpiarMensajeError()"> Mujer
           </label>
         </div>
       </div>
@@ -75,7 +110,7 @@
       <!-- GENEROS FAVORITOS: Lista de seleccion multiple (maximo 3) -->
       <div class="grupo-entrada">
         <label>G&Eacute;NEROS FAVORITOS <span class="hint-generos">(selecciona hasta 3)</span></label>
-        <div class="lista-generos">
+        <div class="lista-generos" [class.generos-invalidos]="generosFavoritosInvalidos" [attr.aria-invalid]="generosFavoritosInvalidos">
           <button
             *ngFor="let genero of opcionesGeneros"
             type="button"

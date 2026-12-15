@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Comunidad, ComunidadService, MensajeComunidad } from '../../servicios/comunidad.service';
+import { CommunityNavigationComponent } from '../community-navigation.component';
 
 @Component({
   selector: 'app-espacio-comunidad',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CommunityNavigationComponent],
   templateUrl: './espacio-comunidad.html',
   styleUrl: './espacio-comunidad.css'
 })

@@ -82,9 +82,24 @@
   font-size: 1rem;
 }
 
+.grupo-entrada input.campo-invalido {
+  border: 2px solid #e53935;
+}
+
+.grupo-entrada input.campo-invalido:focus {
+  outline: 2px solid rgb(229 57 53 / 20%);
+}
+
 .radio-grupo {
   display: flex;
   gap: 20px;
+}
+
+.radio-grupo.campo-invalido {
+  width: fit-content;
+  padding: 7px 10px;
+  border: 2px solid #e53935;
+  border-radius: 6px;
 }
 
 .radio-label {
@@ -120,6 +135,13 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+
+.lista-generos.generos-invalidos {
+  border-color: #e53935;
 }
 
 .chip-genero {

@@ -3,11 +3,12 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ComunidadService } from '../servicios/comunidad.service';
+import { CommunityNavigationComponent } from './community-navigation.component';
 
 @Component({
   selector: 'app-crear-comunidad',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CommunityNavigationComponent],
   templateUrl: './crear-comunidad.html',
   styleUrl: './crear-comunidad.css'
 })

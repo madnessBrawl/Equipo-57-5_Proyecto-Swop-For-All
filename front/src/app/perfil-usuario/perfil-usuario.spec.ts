@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { PerfilUsuarioComponent  } from './perfil-usuario';
 
 describe('PerfilUsuario', () => {
@@ -35,6 +36,7 @@ describe('PerfilUsuario', () => {
 
   it('confirma el registro exitoso y vuelve a la pestaña de inicio de sesión', () => {
     const alertSpy = vi.fn();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     vi.stubGlobal('alert', alertSpy);
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
     vi.stubGlobal('localStorage', {
@@ -62,5 +64,23 @@ describe('PerfilUsuario', () => {
     expect(alertSpy).toHaveBeenCalledWith('Cuenta registrada con exito. Ahora puedes iniciar sesion.');
     expect(component.modoActivo).toBe('login');
     expect(component.datosRegistro.usuario).toBe('');
+    expect(navegar).toHaveBeenCalledWith(['/']);
+  });
+
+  it('resalta todos los campos inválidos después de intentar crear el perfil', async () => {
+    component.modoActivo = 'registro';
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.boton-confirmacion') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges(false);
+
+    expect(fixture.nativeElement.querySelector('[name="usuarioReg"]').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('[name="nombreReg"]').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('[name="apellidoReg"]').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('[name="correoReg"]').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('[name="claveReg"]').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('.radio-grupo').classList).toContain('campo-invalido');
+    expect(fixture.nativeElement.querySelector('.lista-generos').classList).toContain('generos-invalidos');
   });
 });

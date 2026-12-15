@@ -8,7 +8,7 @@
   @if (mostrarMenu) {
     <nav id="navegacion-principal" class="contenedor-derecho">
 
-      <div class="contenedor-tooltip" style="position: relative; display: inline-block;">
+      <div id="notificaciones-contenedor" class="contenedor-tooltip" style="position: relative; display: inline-block;">
         <button id="btn-notificaciones" class="boton-icono" (click)="toggleNotificaciones()" style="position: relative;">
           <svg class="icono-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" stroke="#000" fill="none"/>
@@ -31,20 +31,51 @@
                 </button>
               }
             </div>
-            @if (notificaciones.length === 0) {
+            @if (errorNotificaciones) {
+              <p class="error-notificaciones" role="alert">{{ errorNotificaciones }}</p>
+            }
+            @if (notificaciones.length === 0 && !errorNotificaciones) {
               <p style="padding: 10px; margin: 0; font-size: 0.85rem; color: #666;">No tienes notificaciones.</p>
-            } @else {
+            } @else if (notificaciones.length > 0) {
               @for (noti of notificaciones; track noti.id) {
-                <button
-                  type="button"
-                  class="dropdown-item"
-                  (click)="abrirNotificacion(noti)"
-                  [style.fontWeight]="noti.leida ? 'normal' : 'bold'"
-                  [style.backgroundColor]="noti.leida ? 'transparent' : '#fff7ed'"
-                  style="text-align: left; white-space: normal; border-bottom: 1px solid #f2f2f2;">
-                  <div>{{ noti.mensaje }}</div>
-                  <small style="color: #888; font-weight: normal;">{{ noti.fechaCreacion | date:'short' }}</small>
-                </button>
+                @if (noti.tipo === 'match_intercambio') {
+                  <div class="match-notificacion notificacion-contenedor">
+                    <div>{{ noti.mensaje }}</div>
+                    <small>{{ noti.fechaCreacion | date:'short' }}</small>
+                    <button
+                      type="button"
+                      class="boton-aceptar-match"
+                      [disabled]="aceptandoMatchId !== null"
+                      (click)="aceptarMatch(noti, $event)">
+                      {{ aceptandoMatchId === noti.id ? 'Iniciando…' : 'Iniciar intercambio' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="notificacion-eliminar"
+                      [disabled]="eliminandoNotificacionId === noti.id || aceptandoMatchId === noti.id"
+                      aria-label="Eliminar notificación"
+                      title="Eliminar notificación"
+                      (click)="eliminarNotificacion(noti, $event)">&times;</button>
+                  </div>
+                } @else {
+                  <div class="notificacion-contenedor">
+                    <button
+                      type="button"
+                      class="dropdown-item notificacion-contenido"
+                      [class.notificacion-no-leida]="!noti.leida"
+                      (click)="abrirNotificacion(noti)">
+                      <div>{{ noti.mensaje }}</div>
+                      <small>{{ noti.fechaCreacion | date:'short' }}</small>
+                    </button>
+                    <button
+                      type="button"
+                      class="notificacion-eliminar"
+                      [disabled]="eliminandoNotificacionId === noti.id"
+                      aria-label="Eliminar notificación"
+                      title="Eliminar notificación"
+                      (click)="eliminarNotificacion(noti, $event)">&times;</button>
+                  </div>
+                }
               }
             }
           </div>
@@ -68,21 +99,12 @@
       </div>
 
       <!-- Contenedor de Comunidad (con dropdown) -->
-      <div class="contenedor-tooltip" style="position: relative; display: inline-block;">
-        <button id="btn-comunidad" class="boton-icono" (click)="toggleMenuComunidad()">
+      <div class="contenedor-tooltip">
+        <button id="btn-comunidad" class="boton-icono" (click)="irAComunidad()">
           <img src="/imagenes/comunidad-logo.png" alt="Comunidad" class="icono-nav">
           <span class="texto-icono">Comunidad</span>
         </button>
         <span class="tooltip-texto">Crea y unete a un grupo junto a otros</span>
-
-        <!-- Menu desplegable (Dropdown) de Comunidad -->
-        @if (mostrarMenuComunidad) {
-          <div class="dropdown-menu">
-            <button class="dropdown-item" (click)="navegarA('/ver-comunidades')">Ver comunidades</button>
-            <button class="dropdown-item" (click)="navegarA('/mi-comunidad')">Mi comunidad</button>
-            <button class="dropdown-item" (click)="verificarLimiteYCrear()">Crear nueva comunidad</button>
-          </div>
-        }
       </div>
 
       <div class="contenedor-tooltip">
